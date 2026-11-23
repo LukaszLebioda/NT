@@ -1,0 +1,1490 @@
+{
+  "info": {
+    "name": "NovelTracker — Novels API",
+    "description": "Create-novel API tests (spec/features/novels/create-novel.feature). One request per scenario, tagged @req:novels#REQ-nnn. File parts resolve relative to app/tests (the workspace cwd), e.g. e2e/fixtures/images/cover.png.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Create novel",
+      "description": "POST /api/novels — create a novel with required fields, optional picture, description, and favourite flag. Assertions cover status, error code/fields, and the NovelDto response shape (data-model.md §4, §5.3).",
+      "item": [
+        {
+          "name": "C1N Add a new novel with all required fields @req:novels#REQ-001 @req:novels#REQ-009 @req:novels#REQ-011",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "J.R.R. Tolkien",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Władca Pierścieni",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "The Lord of the Rings",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "1954",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Fantasy",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('responds with the NovelDto shape', function () {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);",
+                  "  pm.expect(b.author).to.be.a('string');",
+                  "  pm.expect(b.titlePl).to.be.a('string');",
+                  "  pm.expect(b.titleOriginal).to.be.a('string');",
+                  "  pm.expect(b.year).to.be.a('number');",
+                  "  pm.expect(b.genres).to.be.an('array');",
+                  "  pm.expect(b).to.have.property('description');",
+                  "  pm.expect(b).to.have.property('picture');",
+                  "  pm.expect(b.isFavourite).to.be.a('boolean');",
+                  "  pm.expect(b.createdAt).to.be.a('string');",
+                  "  pm.expect(b.updatedAt).to.be.a('string');",
+                  "});",
+                  "pm.test('no picture and no description by default', function () {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.picture).to.be.null;",
+                  "  pm.expect(b.description).to.be.null;",
+                  "});",
+                  "pm.test('year is stored as a number', function () { pm.expect(pm.response.json().year).to.eql(1954); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C2N Add a novel with more than one genre @req:novels#REQ-001 @req:novels#REQ-008",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "J.R.R. Tolkien",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Władca Pierścieni",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "The Lord of the Rings",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "1954",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Fantasy",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Adventure",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('responds with the NovelDto shape', function () {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);",
+                  "  pm.expect(b.author).to.be.a('string');",
+                  "  pm.expect(b.titlePl).to.be.a('string');",
+                  "  pm.expect(b.titleOriginal).to.be.a('string');",
+                  "  pm.expect(b.year).to.be.a('number');",
+                  "  pm.expect(b.genres).to.be.an('array');",
+                  "  pm.expect(b).to.have.property('description');",
+                  "  pm.expect(b).to.have.property('picture');",
+                  "  pm.expect(b.isFavourite).to.be.a('boolean');",
+                  "  pm.expect(b.createdAt).to.be.a('string');",
+                  "  pm.expect(b.updatedAt).to.be.a('string');",
+                  "});",
+                  "pm.test('both genres are stored', function () {",
+                  "  const g = pm.response.json().genres;",
+                  "  pm.expect(g).to.include.members(['Fantasy', 'Adventure']);",
+                  "  pm.expect(g).to.have.lengthOf(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C3N Create a novel marked as a favourite at creation @req:novels#REQ-037",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "Andrzej Sapkowski",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Wiedźmin",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "The Witcher",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "1990",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Fantasy",
+                  "type": "text"
+                },
+                {
+                  "key": "isFavourite",
+                  "value": "true",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('responds with the NovelDto shape', function () {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);",
+                  "  pm.expect(b.author).to.be.a('string');",
+                  "  pm.expect(b.titlePl).to.be.a('string');",
+                  "  pm.expect(b.titleOriginal).to.be.a('string');",
+                  "  pm.expect(b.year).to.be.a('number');",
+                  "  pm.expect(b.genres).to.be.an('array');",
+                  "  pm.expect(b).to.have.property('description');",
+                  "  pm.expect(b).to.have.property('picture');",
+                  "  pm.expect(b.isFavourite).to.be.a('boolean');",
+                  "  pm.expect(b.createdAt).to.be.a('string');",
+                  "  pm.expect(b.updatedAt).to.be.a('string');",
+                  "});",
+                  "pm.test('isFavourite is true', function () { pm.expect(pm.response.json().isFavourite).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C4N Add a novel with a picture upload @req:novels#REQ-001 @req:novels#REQ-038",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "Andrzej Sapkowski",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Wiedźmin",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "The Witcher",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "1990",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Fantasy",
+                  "type": "text"
+                },
+                {
+                  "key": "picture",
+                  "src": "e2e/fixtures/images/witcher-cover.jpg",
+                  "type": "file"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('responds with the NovelDto shape', function () {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);",
+                  "  pm.expect(b.author).to.be.a('string');",
+                  "  pm.expect(b.titlePl).to.be.a('string');",
+                  "  pm.expect(b.titleOriginal).to.be.a('string');",
+                  "  pm.expect(b.year).to.be.a('number');",
+                  "  pm.expect(b.genres).to.be.an('array');",
+                  "  pm.expect(b).to.have.property('description');",
+                  "  pm.expect(b).to.have.property('picture');",
+                  "  pm.expect(b.isFavourite).to.be.a('boolean');",
+                  "  pm.expect(b.createdAt).to.be.a('string');",
+                  "  pm.expect(b.updatedAt).to.be.a('string');",
+                  "});",
+                  "pm.test('picture is stored with a url and mimeType', function () {",
+                  "  const p = pm.response.json().picture;",
+                  "  pm.expect(p).to.be.an('object');",
+                  "  pm.expect(p.url).to.include('/api/novels/' + pm.response.json().id + '/picture');",
+                  "  pm.expect(p.mimeType).to.eql('image/jpeg');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C5N Attempt to add a novel with an unsupported picture format @req:novels#REQ-010",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "J.R.R. Tolkien",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Hobbit",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "The Hobbit",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "1937",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Fantasy",
+                  "type": "text"
+                },
+                {
+                  "key": "picture",
+                  "src": "e2e/fixtures/images/cover.pdf",
+                  "type": "file"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('error code is picture_invalid_type', function () { pm.expect(pm.response.json().error.code).to.eql('picture_invalid_type'); });",
+                  "pm.test('reports why the picture was rejected', function () {",
+                  "  const body = pm.response.text();",
+                  "  pm.expect(body).to.include(\"must be a JPEG, PNG, WebP, or GIF file\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C6N Attempt to add a novel with a picture larger than 5 MB @req:novels#REQ-010",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "J.R.R. Tolkien",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Hobbit",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "The Hobbit",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "1937",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Fantasy",
+                  "type": "text"
+                },
+                {
+                  "key": "picture",
+                  "src": "e2e/fixtures/images/huge-cover.png",
+                  "type": "file"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 413', function () { pm.response.to.have.status(413); });",
+                  "pm.test('error code is picture_too_large', function () { pm.expect(pm.response.json().error.code).to.eql('picture_too_large'); });",
+                  "pm.test('reports why the picture was rejected', function () {",
+                  "  const body = pm.response.text();",
+                  "  pm.expect(body).to.include(\"must be at most 5 MB\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C7N Add a novel with a description @req:novels#REQ-001 @req:novels#REQ-039",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "Stanisław Lem",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Solaris",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "Solaris",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "1961",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Science Fiction",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "A psychological novel exploring human limitations",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('responds with the NovelDto shape', function () {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);",
+                  "  pm.expect(b.author).to.be.a('string');",
+                  "  pm.expect(b.titlePl).to.be.a('string');",
+                  "  pm.expect(b.titleOriginal).to.be.a('string');",
+                  "  pm.expect(b.year).to.be.a('number');",
+                  "  pm.expect(b.genres).to.be.an('array');",
+                  "  pm.expect(b).to.have.property('description');",
+                  "  pm.expect(b).to.have.property('picture');",
+                  "  pm.expect(b.isFavourite).to.be.a('boolean');",
+                  "  pm.expect(b.createdAt).to.be.a('string');",
+                  "  pm.expect(b.updatedAt).to.be.a('string');",
+                  "});",
+                  "pm.test('description is stored', function () {",
+                  "  pm.expect(pm.response.json().description).to.eql('A psychological novel exploring human limitations');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C8N Attempt to add a novel without an author @req:novels#REQ-002",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Pan Tadeusz",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "Pan Tadeusz",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "1834",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Poetry",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('error code is validation_error', function () { pm.expect(pm.response.json().error.code).to.eql('validation_error'); });",
+                  "pm.test('fields.author is reported with the canonical message', function () {",
+                  "  const fields = pm.response.json().error.fields;",
+                  "  pm.expect(fields).to.have.property('author');",
+                  "  pm.expect(fields.author).to.eql(\"The author is required\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C9N Attempt to add a novel without a Polish title @req:novels#REQ-003",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "Adam Mickiewicz",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "Pan Tadeusz",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "1834",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Poetry",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('error code is validation_error', function () { pm.expect(pm.response.json().error.code).to.eql('validation_error'); });",
+                  "pm.test('fields.titlePl is reported with the canonical message', function () {",
+                  "  const fields = pm.response.json().error.fields;",
+                  "  pm.expect(fields).to.have.property('titlePl');",
+                  "  pm.expect(fields.titlePl).to.eql(\"The Polish title is required\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C10N Attempt to add a novel without an original title @req:novels#REQ-004",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "Adam Mickiewicz",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Pan Tadeusz",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "1834",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Poetry",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('error code is validation_error', function () { pm.expect(pm.response.json().error.code).to.eql('validation_error'); });",
+                  "pm.test('fields.titleOriginal is reported with the canonical message', function () {",
+                  "  const fields = pm.response.json().error.fields;",
+                  "  pm.expect(fields).to.have.property('titleOriginal');",
+                  "  pm.expect(fields.titleOriginal).to.eql(\"The original title is required\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C11N Attempt to add a novel without a year @req:novels#REQ-005",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "Adam Mickiewicz",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Pan Tadeusz",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "Pan Tadeusz",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Poetry",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('error code is validation_error', function () { pm.expect(pm.response.json().error.code).to.eql('validation_error'); });",
+                  "pm.test('fields.year is reported with the canonical message', function () {",
+                  "  const fields = pm.response.json().error.fields;",
+                  "  pm.expect(fields).to.have.property('year');",
+                  "  pm.expect(fields.year).to.eql(\"The year is required\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C12N Attempt to add a novel with no genre selected @req:novels#REQ-006",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "Adam Mickiewicz",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Pan Tadeusz",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "Pan Tadeusz",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "1834",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('error code is validation_error', function () { pm.expect(pm.response.json().error.code).to.eql('validation_error'); });",
+                  "pm.test('fields.genres is reported with the canonical message', function () {",
+                  "  const fields = pm.response.json().error.fields;",
+                  "  pm.expect(fields).to.have.property('genres');",
+                  "  pm.expect(fields.genres).to.eql(\"At least one genre is required\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C13N Attempt to add a novel with a non-numeric year @req:novels#REQ-007",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "Adam Mickiewicz",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Pan Tadeusz",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "Pan Tadeusz",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "eighteen-thirty-four",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Poetry",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('error code is validation_error', function () { pm.expect(pm.response.json().error.code).to.eql('validation_error'); });",
+                  "pm.test('fields.year is reported with the canonical message', function () {",
+                  "  const fields = pm.response.json().error.fields;",
+                  "  pm.expect(fields).to.have.property('year');",
+                  "  pm.expect(fields.year).to.eql(\"The year must be a valid 4-digit year (1000–9999)\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C14N Attempt to add a novel with a 3-digit year @req:novels#REQ-007",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "Unknown Author",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Ancient Text",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "Ancient Text",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "999",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Non-fiction",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('error code is validation_error', function () { pm.expect(pm.response.json().error.code).to.eql('validation_error'); });",
+                  "pm.test('fields.year is reported with the canonical message', function () {",
+                  "  const fields = pm.response.json().error.fields;",
+                  "  pm.expect(fields).to.have.property('year');",
+                  "  pm.expect(fields.year).to.eql(\"The year must be a valid 4-digit year (1000–9999)\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C15N Attempt to add a novel with a 5-digit year @req:novels#REQ-007",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "Future Author",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Future Novel",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "Future Novel",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "10000",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Science Fiction",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('error code is validation_error', function () { pm.expect(pm.response.json().error.code).to.eql('validation_error'); });",
+                  "pm.test('fields.year is reported with the canonical message', function () {",
+                  "  const fields = pm.response.json().error.fields;",
+                  "  pm.expect(fields).to.have.property('year');",
+                  "  pm.expect(fields.year).to.eql(\"The year must be a valid 4-digit year (1000–9999)\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C16N Attempt to add a novel with a genre outside the dropdown list @req:novels#REQ-008",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "Jane Doe",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Zmierzch",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "Twilight",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "2005",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Vampire Romance",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('error code is validation_error', function () { pm.expect(pm.response.json().error.code).to.eql('validation_error'); });",
+                  "pm.test('fields.genres is reported with the canonical message', function () {",
+                  "  const fields = pm.response.json().error.fields;",
+                  "  pm.expect(fields).to.have.property('genres');",
+                  "  pm.expect(fields.genres).to.eql(\"Each genre must be one of the allowed options\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C17N-a Boundary year 1000 is accepted @req:novels#REQ-007",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "Boundary Author",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Boundary Novel 1000",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "Boundary Novel 1000",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "1000",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Poetry",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('responds with the NovelDto shape', function () {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);",
+                  "  pm.expect(b.author).to.be.a('string');",
+                  "  pm.expect(b.titlePl).to.be.a('string');",
+                  "  pm.expect(b.titleOriginal).to.be.a('string');",
+                  "  pm.expect(b.year).to.be.a('number');",
+                  "  pm.expect(b.genres).to.be.an('array');",
+                  "  pm.expect(b).to.have.property('description');",
+                  "  pm.expect(b).to.have.property('picture');",
+                  "  pm.expect(b.isFavourite).to.be.a('boolean');",
+                  "  pm.expect(b.createdAt).to.be.a('string');",
+                  "  pm.expect(b.updatedAt).to.be.a('string');",
+                  "});",
+                  "pm.test('year is 1000', function () { pm.expect(pm.response.json().year).to.eql(1000); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C17N-b Boundary year 9999 is accepted @req:novels#REQ-007",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "Boundary Author",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Boundary Novel 9999",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "Boundary Novel 9999",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "9999",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Poetry",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('responds with the NovelDto shape', function () {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);",
+                  "  pm.expect(b.author).to.be.a('string');",
+                  "  pm.expect(b.titlePl).to.be.a('string');",
+                  "  pm.expect(b.titleOriginal).to.be.a('string');",
+                  "  pm.expect(b.year).to.be.a('number');",
+                  "  pm.expect(b.genres).to.be.an('array');",
+                  "  pm.expect(b).to.have.property('description');",
+                  "  pm.expect(b).to.have.property('picture');",
+                  "  pm.expect(b.isFavourite).to.be.a('boolean');",
+                  "  pm.expect(b.createdAt).to.be.a('string');",
+                  "  pm.expect(b.updatedAt).to.be.a('string');",
+                  "});",
+                  "pm.test('year is 9999', function () { pm.expect(pm.response.json().year).to.eql(9999); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C18N Add a novel with a picture of exactly 5 MB @req:novels#REQ-010 @req:novels#REQ-038",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "J.R.R. Tolkien",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Hobbit",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "The Hobbit",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "1937",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Fantasy",
+                  "type": "text"
+                },
+                {
+                  "key": "picture",
+                  "src": "e2e/fixtures/images/exactly-5mb.png",
+                  "type": "file"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('responds with the NovelDto shape', function () {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);",
+                  "  pm.expect(b.author).to.be.a('string');",
+                  "  pm.expect(b.titlePl).to.be.a('string');",
+                  "  pm.expect(b.titleOriginal).to.be.a('string');",
+                  "  pm.expect(b.year).to.be.a('number');",
+                  "  pm.expect(b.genres).to.be.an('array');",
+                  "  pm.expect(b).to.have.property('description');",
+                  "  pm.expect(b).to.have.property('picture');",
+                  "  pm.expect(b.isFavourite).to.be.a('boolean');",
+                  "  pm.expect(b.createdAt).to.be.a('string');",
+                  "  pm.expect(b.updatedAt).to.be.a('string');",
+                  "});",
+                  "pm.test('picture is stored', function () {",
+                  "  const p = pm.response.json().picture;",
+                  "  pm.expect(p).to.be.an('object');",
+                  "  pm.expect(p.mimeType).to.eql('image/png');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C19N Attempt to add a novel with a mix of allowed and disallowed genres @req:novels#REQ-008",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "Jane Doe",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Zmierzch",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "Twilight",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "2005",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Fantasy",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Vampire Romance",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('error code is validation_error', function () { pm.expect(pm.response.json().error.code).to.eql('validation_error'); });",
+                  "pm.test('fields.genres is reported with the canonical message', function () {",
+                  "  const fields = pm.response.json().error.fields;",
+                  "  pm.expect(fields).to.have.property('genres');",
+                  "  pm.expect(fields.genres).to.eql(\"Each genre must be one of the allowed options\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C20N Attempt to add a novel with a whitespace-only author @req:novels#REQ-002",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/novels",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "novels"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "author",
+                  "value": "   ",
+                  "type": "text"
+                },
+                {
+                  "key": "titlePl",
+                  "value": "Pan Tadeusz",
+                  "type": "text"
+                },
+                {
+                  "key": "titleOriginal",
+                  "value": "Pan Tadeusz",
+                  "type": "text"
+                },
+                {
+                  "key": "year",
+                  "value": "1834",
+                  "type": "text"
+                },
+                {
+                  "key": "genres",
+                  "value": "Poetry",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('error code is validation_error', function () { pm.expect(pm.response.json().error.code).to.eql('validation_error'); });",
+                  "pm.test('fields.author is reported with the canonical message', function () {",
+                  "  const fields = pm.response.json().error.fields;",
+                  "  pm.expect(fields).to.have.property('author');",
+                  "  pm.expect(fields.author).to.eql(\"The author is required\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ]
+}

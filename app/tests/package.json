@@ -4,8 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:api": "newman run api/noveltracker.postman_collection.json --env-var baseUrl=http://localhost:3000",
-    "test:e2e": "playwright test -c playwright.config.js --pass-with-no-tests"
+    "fixtures": "node e2e/fixtures/images/generate-fixtures.mjs",
+    "pretest:api": "npm run fixtures",
+    "test:api": "newman run api/noveltracker.postman_collection.json --env-var baseUrl=http://localhost:3000 && newman run api/novels.postman_collection.json --env-var baseUrl=http://localhost:3000",
+    "pretest:e2e": "npm run fixtures",
+    "test:e2e": "playwright test -c playwright.config.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.47.0",

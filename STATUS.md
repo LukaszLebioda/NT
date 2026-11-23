@@ -15,7 +15,7 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 
 | Domain | Feature      | analysed | critiqued | designed | tested (red) | implemented |
 | ------ | ------------ | -------- | --------- | -------- | ------------ | ----------- |
-| novels | create-novel | ✅       | ✅        | ✅       | ⬜           | ⬜          |
+| novels | create-novel | ✅       | ✅        | ✅       | ✅           | ⬜          |
 
 **Scope (narrowed 2026-10-27):** only **creating a novel** is specified.
 Authentication (login/logout) and per-user ownership, viewing/filtering, editing,
@@ -23,13 +23,33 @@ and deleting are **deferred**; their specs and tests were removed.
 
 ## Next action
 
-**Stage 4 — write the tests, then implement `create-novel`.** Run
-`/spec-test novels/create-novel` to write the red (failing) tests, then
-`/spec-implement novels/create-novel` until `npm run test:api` and
+**Stage 5 — implement `create-novel`.** The red tests and fixtures are written:
+`app/tests/e2e/novels/create-novel.spec.js` (18 Playwright tests) and
+`app/tests/api/novels.postman_collection.json` (folder "Create novel", 21
+requests). Run `/spec-implement novels/create-novel` until `npm run test:api` and
 `npm run test:e2e` pass.
 
-Prerequisites to run anything: `npm install` (the workspace is not installed yet)
-and a running PostgreSQL with `.env` filled in (`DATABASE_URL`, `PORT`).
+**Approval needed first:** `npm run test:e2e` cannot run until the Playwright
+browser for the installed version (1.64.1, Chromium rev 1248) is downloaded —
+run `npx playwright install chromium` (network install; the user must approve).
+
+Prerequisites to run anything: a running PostgreSQL with `.env` filled in
+(`DATABASE_URL`, `PORT`); run `npm run migrate` before `npm run dev:server` and
+`npm run dev:client` (the `pretest:*` scripts regenerate the image fixtures).
+
+Two scenarios ("no novel is created for Polish title …") cannot be asserted
+directly until a read/list endpoint exists (deferred); they are covered by the
+4xx response plus the design's all-or-nothing transaction.
+
+Red evidence gathered: Newman hits `POST /api/novels` → 404 (endpoint missing);
+the Playwright spec fails on its first assertion (`getByLabel('Author')` not
+found — UI not implemented).
+
+## Known gaps
+
+- `tools/notify/notify.mjs` (the stage-report email tool described in
+  `.kilo/rules/core.md` § Stage notifications) does not exist in this repo, so
+  the stage email could not be sent. Tests and fixtures are unaffected.
 
 ## History
 
