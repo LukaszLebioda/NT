@@ -6,11 +6,9 @@
   "workspaces": [
     "app/server",
     "app/client",
-    "app/tests",
-    "tools/notify"
+    "app/tests"
   ],
   "scripts": {
-    "notify": "node tools/notify/notify.mjs",
     "dev:server": "npm --workspace app/server run dev",
     "dev:client": "npm --workspace app/client run dev",
     "test:api": "npm --workspace app/tests run test:api",

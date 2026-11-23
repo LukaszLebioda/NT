@@ -30,7 +30,7 @@ process for that one feature.
 
 | Component            | Technology                                     |
 | -------------------- | ---------------------------------------------- |
-| **Database**         | PostgreSQL                                     |
+| **Database**         | PostgreSQL 16                                  |
 | **Backend**          | Express.js (Node.js)                           |
 | **Frontend**         | React                                          |
 | **Containerization** | Docker                                         |
@@ -85,6 +85,35 @@ From the repository root: `npm install` → `cp .env.example .env` →
 `npm run migrate` → `npm run dev:server` (:3000) + `npm run dev:client` (:5173);
 `npm run test:api` (Newman) and `npm run test:e2e` (Playwright);
 `docker compose -f app/docker/docker-compose.yml up --build`.
+
+### Local database (PostgreSQL 16)
+
+Option A — Homebrew (host, headless):
+
+```bash
+brew install postgresql@16
+brew services start postgresql@16    # start (auto-starts at login)
+brew services stop postgresql@16     # stop
+brew services list                   # status
+```
+
+Data dir: `/opt/homebrew/var/postgresql@16` · log:
+`/opt/homebrew/var/log/postgresql@16.log`.
+
+Option B — Docker (matches CI):
+
+```bash
+docker compose -f app/docker/docker-compose.yml up -d db
+docker compose -f app/docker/docker-compose.yml stop db
+```
+
+Data persists in the `db_data` volume; `down -v` deletes it.
+
+Both listen on `:5432` — run one at a time. Connection string for local runs:
+
+```text
+DATABASE_URL=postgres://noveltracker:noveltracker@localhost:5432/noveltracker
+```
 
 ## Project status
 
@@ -285,3 +314,12 @@ stage, review, then the next). The automatic driver (`/spec-flow`) is
   `needs-approval` for the user to decide. No orchestrator; the user runs the next
   `/spec-*` command. Wired into `.kilo/rules/core.md`, the five agent prompts,
   `AGENTS.md`, `FLOW.md`, `.kilo/kilo.json`, `.env.example`, and the root workspace.
+- 2026-11-23 — **Database version pinned to PostgreSQL 16.** Local Homebrew
+  (`postgresql@16`) and the container (`app/docker/docker-compose.yml`) must stay
+  on the same major; the earlier `postgresql@15` guidance was dropped to avoid
+  mixing majors between host and CI. Operational start/stop commands live in the
+  README's "Local database" section; the constraint lives in `AGENTS.md`.
+- 2026-11-23 — **Documentation triggers made explicit.** Added a change→doc table
+  to `.kilo/rules/core.md` so stack, script, env-var, layout, and version changes
+  must update `AGENTS.md`/`README.md` in the same task. No hooks or commands added:
+  Kilo has no config-level hooks, and a `core.hooksPath` pre-commit was declined.

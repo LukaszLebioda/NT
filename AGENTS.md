@@ -30,7 +30,9 @@ description/mode/permission/prompt; change model or step limits in the config.
 - **Language:** Plain JavaScript (Node ESM), not TypeScript
 - **Backend:** Express.js with raw SQL migrations (node-postgres, no ORM)
 - **Frontend:** React with Vite
-- **Database:** PostgreSQL with manual migrations
+- **Database:** PostgreSQL **16** with manual migrations. Local Homebrew
+  (`postgresql@16`) and the container (`app/docker/docker-compose.yml`) must stay
+  on the same major — never mix versions.
 - **Package manager:** npm workspaces (monorepo: server, client, tests)
 - **Error format:** JSON envelope with `snake_case` codes
 
