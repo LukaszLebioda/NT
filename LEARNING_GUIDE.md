@@ -8,177 +8,12 @@ npm run dev:client # Terminal 2 (port 5173)
 curl http://localhost:3000/health # server
 curl http://localhost:5173 # client
 
-npm run migrate
+tree -L 3 -I node_modules # brew install tree
 ```
-
----
-
-# PART 1: TECHNICAL FOUNDATIONS
-
-#### What is an API?
-
-**API (Application Programming Interface)** is a set of rules for how software talks to each other.
-
-**REST API** is a popular style where:
-
-- Each resource has a URL (e.g., `/api/novels`, `/api/novels/123`)
-- You use HTTP methods to interact with resources
-- Data is usually sent as JSON
-
-**Example API endpoints:**
-
-```
-
-GET /api/novels — list all novels
-POST /api/novels — create a novel
-GET /api/novels/123 — get one specific novel
-PUT /api/novels/123 — update a novel
-DELETE /api/novels/123 — delete a novel
-
-```
-
-### Hands-On Task: Explore NovelTracker Structure
-
-```bash
-# 1. Open your terminal and navigate to the project
-cd /path/to/NovelTracker
-
-# 2. Look at the project structure
-tree -L 3 -I node_modules
-# If tree is not installed: brew install tree
-
-# 3. Read these files to understand what you have:
-cat STATUS.md                  # Where the project is now (ALWAYS CHECK THIS FIRST)
-cat README.md                  # What NovelTracker is
-cat AGENTS.md                  # How the workflow works
-
-# 4. Look at the specification
-cat spec/features/novels/create-novel.feature
-# This is written in Gherkin language (human-readable test scenarios)
-
-# 5. Check what specs have been approved
-cat spec/features/novels/create-novel.review.md
-cat spec/features/novels/create-novel.design.md
-```
-
-### What to Observe
-
-Look at the folder structure:
-
-- **app/server/** — where backend code will live
-- **app/client/** — where frontend code will live
-- **app/tests/** — where tests will live
-- **spec/** — where requirements and designs are documented
-
-### Self-Check Questions
-
-1. **What are the three main parts of a web application?**
-   - Answer: Frontend (client), Backend (server), Database
-
-2. **What does HTTP stand for and what is it used for?**
-   - Answer: HyperText Transfer Protocol; it's how browsers and servers communicate
-
-3. **What HTTP method would you use to create a new novel?**
-   - Answer: POST
-
-4. **In the create-novel.feature file, what fields does a novel require?**
-   - Answer: Author, Polish title, Original title, Year of publishing, Genre(s)
-
-5. **Why do we have both a Polish title and an Original title?**
-   - Answer: Many novels are translated; we want to track both the original and Polish versions
 
 ---
 
 ## Phase 1: Local Development Environment
-
----
-
-### Core Concepts
-
-#### What is "Local Development"?
-
-**Local** means on your own laptop/computer. Before deploying to the internet (production), you develop and test everything locally where:
-
-- Changes are instant
-- Mistakes don't affect real users
-- You can experiment freely
-
-#### What is Node.js and npm?
-
-**Node.js** is JavaScript that runs on a server (not in a browser). JavaScript was originally only for browsers, but Node.js lets you write backend code in JavaScript.
-
-**npm (Node Package Manager)** is a tool that:
-
-- Installs libraries (code written by others) that your app needs
-- These libraries are called "dependencies" or "packages"
-- Tracks which versions you're using
-
-**Example:** Instead of writing code to handle HTTP yourself, you install Express.js: `npm install express`
-
-#### What is package.json?
-
-This file lists your project's dependencies and scripts.
-
-**Example package.json:**
-
-```json
-{
-  "name": "noveltracker",
-  "version": "1.0.0",
-  "scripts": {
-    "dev:server": "node app/server/src/index.js",
-    "dev:client": "vite",
-    "test:api": "newman run app/tests/api/novels.postman_collection.json"
-  },
-  "dependencies": {
-    "express": "^4.18.0",
-    "pg": "^8.11.0"
-  }
-}
-```
-
-**When you run `npm install`:**
-
-- npm reads package.json
-- Downloads all dependencies to a `node_modules/` folder
-- Creates `package-lock.json` (exact versions used)
-
-#### What are Environment Variables?
-
-**Environment variables** are configuration values that change based on where your app runs.
-
-**Example:**
-
-- **Local:** Database at `localhost:5432`
-- **Production:** Database at `prod-db.aws.com:5432`
-
-**Instead of hardcoding:**
-
-```javascript
-const dbUrl = "postgresql://localhost:5432/noveltracker"; // BAD!
-```
-
-**Use environment variables:**
-
-```javascript
-const dbUrl = process.env.DATABASE_URL; // GOOD!
-```
-
-**Why?**
-
-- Secrets (passwords, API keys) don't go in code
-- Same code works in different environments
-- You can change configuration without changing code
-
-**The .env file:**
-
-```
-DATABASE_URL=postgresql://user:password@localhost:5432/noveltracker_dev
-PORT=3000
-JWT_SECRET=supersecretkey123
-```
-
-**IMPORTANT:** Never commit `.env` to git! Add it to `.gitignore`.
 
 #### What are Ports?
 
@@ -194,6 +29,10 @@ A **port** is like a numbered door on your computer where a service listens for 
 
 **Why multiple ports?**
 You can run multiple services on one computer. Each needs its own port so traffic goes to the right service.
+
+The same idea reappears later as **port mapping** (Docker, Phase 6) and
+**port-forwarding** (Kubernetes, Phase 11 — see the **k9s** section to view and
+forward cluster ports).
 
 #### What is PostgreSQL?
 
@@ -1085,7 +924,6 @@ JOIN novel_genres ng ON n.id = ng.novel_id;
 
 ---
 
-
 ## Phase 2B: Monorepo Architecture — Managing Multiple Packages
 
 ---
@@ -1124,14 +962,14 @@ NovelTracker-tests/      (repo 3)
 
 #### Monorepo vs Polyrepo
 
-| Aspect | **Monorepo** | **Polyrepo** |
-|---|---|---|
-| **Code sharing** | Easy (import from sibling package) | Hard (publish to npm or git submodule) |
-| **Versioning** | One version for all packages | Separate versions per repo |
-| **CI/CD** | One pipeline can test/deploy all | Separate pipelines per repo |
-| **Dependencies** | Shared `node_modules/` | Duplicate dependencies |
-| **Coordination** | Easy (atomic commits across packages) | Hard (coordinate PRs across repos) |
-| **Repo size** | Large (all code in one place) | Small (each repo focused) |
+| Aspect             | **Monorepo**                                 | **Polyrepo**                             |
+| ------------------ | -------------------------------------------- | ---------------------------------------- |
+| **Code sharing**   | Easy (import from sibling package)           | Hard (publish to npm or git submodule)   |
+| **Versioning**     | One version for all packages                 | Separate versions per repo               |
+| **CI/CD**          | One pipeline can test/deploy all             | Separate pipelines per repo              |
+| **Dependencies**   | Shared `node_modules/`                       | Duplicate dependencies                   |
+| **Coordination**   | Easy (atomic commits across packages)        | Hard (coordinate PRs across repos)       |
+| **Repo size**      | Large (all code in one place)                | Small (each repo focused)                |
 | **Access control** | All-or-nothing (one repo = one access level) | Granular (separate permissions per repo) |
 
 **Example: Atomic change across packages**
@@ -1157,14 +995,14 @@ Polyrepo (hard):
 
 #### Monorepo Tools
 
-| Tool | Description | Best For |
-|---|---|---|
-| **npm workspaces** | Built into npm 7+ | Simple projects (like NovelTracker) |
-| **Yarn workspaces** | Built into Yarn | Alternative to npm workspaces |
-| **pnpm workspaces** | Fast, disk-efficient | Large monorepos (saves disk space) |
-| **Turborepo** | Smart caching, parallel builds | Build optimization, speed |
-| **Nx** | Full toolkit with generators | Enterprise monorepos (Google-scale) |
-| **Lerna** | Legacy, mostly replaced by npm workspaces | Older projects |
+| Tool                | Description                               | Best For                            |
+| ------------------- | ----------------------------------------- | ----------------------------------- |
+| **npm workspaces**  | Built into npm 7+                         | Simple projects (like NovelTracker) |
+| **Yarn workspaces** | Built into Yarn                           | Alternative to npm workspaces       |
+| **pnpm workspaces** | Fast, disk-efficient                      | Large monorepos (saves disk space)  |
+| **Turborepo**       | Smart caching, parallel builds            | Build optimization, speed           |
+| **Nx**              | Full toolkit with generators              | Enterprise monorepos (Google-scale) |
+| **Lerna**           | Legacy, mostly replaced by npm workspaces | Older projects                      |
 
 **NovelTracker uses npm workspaces** (simplest, built-in).
 
@@ -1178,18 +1016,14 @@ Polyrepo (hard):
 {
   "name": "noveltracker",
   "private": true,
-  "workspaces": [
-    "app/server",
-    "app/client",
-    "app/tests"
-  ],
+  "workspaces": ["app/server", "app/client", "app/tests"],
   "scripts": {
     "dev:server": "npm --workspace app/server run dev",
     "dev:client": "npm --workspace app/client run dev",
     "test": "npm --workspace app/tests run test"
   },
   "devDependencies": {
-    "eslint": "^8.0.0"  // Shared across all workspaces
+    "eslint": "^8.0.0" // Shared across all workspaces
   }
 }
 ```
@@ -1333,7 +1167,7 @@ If `app/client` needs code from `app/server`:
 **app/client/src/api.js:**
 
 ```javascript
-import { NovelSchema } from '@noveltracker/server/types';
+import { NovelSchema } from "@noveltracker/server/types";
 
 // Now client can use server types
 ```
@@ -1353,11 +1187,7 @@ You'll see:
 
 ```json
 {
-  "workspaces": [
-    "app/server",
-    "app/client",
-    "app/tests"
-  ]
+  "workspaces": ["app/server", "app/client", "app/tests"]
 }
 ```
 
@@ -1372,6 +1202,7 @@ cat app/tests/package.json
 ```
 
 Each has its own:
+
 - Name (`@noveltracker/server`, etc.)
 - Dependencies (Express vs React)
 - Scripts (`dev`, `build`, `test`)
@@ -1442,12 +1273,7 @@ Register workspace in root package.json:
 
 ```json
 {
-  "workspaces": [
-    "app/server",
-    "app/client",
-    "app/tests",
-    "app/shared"
-  ]
+  "workspaces": ["app/server", "app/client", "app/tests", "app/shared"]
 }
 ```
 
@@ -1461,13 +1287,13 @@ Use in server:
 
 ```javascript
 // app/server/src/routes.js
-import { formatYear } from '@noveltracker/shared/utils';
+import { formatYear } from "@noveltracker/shared/utils";
 
-app.get('/api/novels/:id', async (req, res) => {
-  const novel = await db.query('SELECT * FROM novels WHERE id = $1', [req.params.id]);
+app.get("/api/novels/:id", async (req, res) => {
+  const novel = await db.query("SELECT * FROM novels WHERE id = $1", [req.params.id]);
   res.json({
     ...novel,
-    yearFormatted: formatYear(novel.year_published)
+    yearFormatted: formatYear(novel.year_published),
   });
 });
 ```
@@ -1476,7 +1302,7 @@ Use in client:
 
 ```javascript
 // app/client/src/NovelCard.jsx
-import { formatYear } from '@noveltracker/shared/utils';
+import { formatYear } from "@noveltracker/shared/utils";
 
 export function NovelCard({ novel }) {
   return <div>{formatYear(novel.yearPublished)}</div>;
@@ -1491,9 +1317,9 @@ export function NovelCard({ novel }) {
 // Root package.json
 {
   "devDependencies": {
-    "eslint": "^8.0.0",        // Shared linter
-    "prettier": "^3.0.0",      // Shared formatter
-    "vitest": "^1.0.0"         // Shared test runner
+    "eslint": "^8.0.0", // Shared linter
+    "prettier": "^3.0.0", // Shared formatter
+    "vitest": "^1.0.0" // Shared test runner
   }
 }
 ```
@@ -1564,6 +1390,7 @@ npm run dev
 **Monorepo ≠ Monolith**
 
 You can have:
+
 - **Monorepo + Monolith** (NovelTracker today: one repo, one app)
 - **Monorepo + Microservices** (Google, Uber: one repo, many services)
 - **Polyrepo + Microservices** (Amazon: separate repos per service)
@@ -1614,19 +1441,19 @@ export const NovelSchema = z.object({
 });
 
 // services/novel-service/src/routes.js
-import { NovelSchema } from '@noveltracker/shared-types';
+import { NovelSchema } from "@noveltracker/shared-types";
 
-app.post('/novels', (req, res) => {
-  const novel = NovelSchema.parse(req.body);  // Validation
+app.post("/novels", (req, res) => {
+  const novel = NovelSchema.parse(req.body); // Validation
   // ...
 });
 
 // apps/frontend/src/api.js
-import { NovelSchema } from '@noveltracker/shared-types';
+import { NovelSchema } from "@noveltracker/shared-types";
 
 export function createNovel(data) {
-  NovelSchema.parse(data);  // Same validation on client
-  return fetch('/api/novels', { body: JSON.stringify(data) });
+  NovelSchema.parse(data); // Same validation on client
+  return fetch("/api/novels", { body: JSON.stringify(data) });
 }
 ```
 
@@ -1735,21 +1562,21 @@ jobs:
       - uses: actions/checkout@v3
       - uses: actions/setup-node@v3
         with:
-          node-version: '20'
-          cache: 'npm'
-      
+          node-version: "20"
+          cache: "npm"
+
       # Install all workspaces
       - run: npm install
-      
+
       # Lint all workspaces
       - run: npm run lint --workspaces --if-present
-      
+
       # Test all workspaces
       - run: npm run test --workspaces --if-present
-      
+
       # Build all workspaces
       - run: npm run build --workspaces --if-present
-  
+
   # Deploy each workspace separately
   deploy-server:
     needs: test
@@ -1761,7 +1588,7 @@ jobs:
       - run: npm run build --workspace app/server
       - run: docker build -t server ./app/server
       - run: docker push server
-  
+
   deploy-client:
     needs: test
     runs-on: ubuntu-latest
@@ -1782,7 +1609,7 @@ Use Turborepo or custom logic:
 - name: Get changed files
   id: changed-files
   uses: tj-actions/changed-files@v40
-  
+
 - name: Build server if changed
   if: contains(steps.changed-files.outputs.all_changed_files, 'app/server')
   run: npm run build --workspace app/server
@@ -3579,7 +3406,6 @@ test("shows error when server is down", async ({ page }) => {
 
 ---
 
-
 ### Load Testing with Grafana k6
 
 #### What is Load Testing?
@@ -3595,12 +3421,12 @@ test("shows error when server is down", async ({ page }) => {
 
 **Types of load tests:**
 
-| Type | Description | Example |
-|---|---|---|
-| **Load Test** | Constant load over time | 100 users for 10 minutes |
-| **Stress Test** | Increase load until it breaks | Ramp from 0 to 10,000 users |
-| **Spike Test** | Sudden traffic surge | 10 users → 1,000 users instantly |
-| **Soak Test** | Long duration at moderate load | 500 users for 24 hours (find memory leaks) |
+| Type            | Description                    | Example                                    |
+| --------------- | ------------------------------ | ------------------------------------------ |
+| **Load Test**   | Constant load over time        | 100 users for 10 minutes                   |
+| **Stress Test** | Increase load until it breaks  | Ramp from 0 to 10,000 users                |
+| **Spike Test**  | Sudden traffic surge           | 10 users → 1,000 users instantly           |
+| **Soak Test**   | Long duration at moderate load | 500 users for 24 hours (find memory leaks) |
 
 #### What is Grafana k6?
 
@@ -3608,15 +3434,15 @@ test("shows error when server is down", async ({ page }) => {
 
 **Why k6 (not Apache JMeter or Locust):**
 
-| Feature | **k6** | Apache JMeter | Locust |
-|---|---|---|---|
-| **Language** | JavaScript | Java/GUI | Python |
-| **CLI-first** | ✅ Yes | ❌ GUI-first | ✅ Yes |
-| **Developer-friendly** | ✅ Code-based | ⚠️ XML config | ✅ Code-based |
-| **CI/CD ready** | ✅ Built-in | ⚠️ Plugins needed | ✅ Yes |
-| **Metrics** | Rich built-in | Basic | Basic |
-| **Cloud integration** | ✅ Grafana Cloud | ❌ No | ❌ No |
-| **Resource usage** | Low (Go) | High (Java) | Medium (Python) |
+| Feature                | **k6**           | Apache JMeter     | Locust          |
+| ---------------------- | ---------------- | ----------------- | --------------- |
+| **Language**           | JavaScript       | Java/GUI          | Python          |
+| **CLI-first**          | ✅ Yes           | ❌ GUI-first      | ✅ Yes          |
+| **Developer-friendly** | ✅ Code-based    | ⚠️ XML config     | ✅ Code-based   |
+| **CI/CD ready**        | ✅ Built-in      | ⚠️ Plugins needed | ✅ Yes          |
+| **Metrics**            | Rich built-in    | Basic             | Basic           |
+| **Cloud integration**  | ✅ Grafana Cloud | ❌ No             | ❌ No           |
+| **Resource usage**     | Low (Go)         | High (Java)       | Medium (Python) |
 
 **NovelTracker uses k6** for load testing the API.
 
@@ -3626,26 +3452,26 @@ test("shows error when server is down", async ({ page }) => {
 
 ```javascript
 // load-test.js
-import http from 'k6/http';
-import { check, sleep } from 'k6';
+import http from "k6/http";
+import { check, sleep } from "k6";
 
 // Test configuration
 export const options = {
-  vus: 10,        // Virtual users (concurrent)
-  duration: '30s', // Test duration
+  vus: 10, // Virtual users (concurrent)
+  duration: "30s", // Test duration
 };
 
 // The test scenario
 export default function () {
   // Make a request
-  const res = http.get('http://localhost:3000/api/novels');
-  
+  const res = http.get("http://localhost:3000/api/novels");
+
   // Verify response
   check(res, {
-    'status is 200': (r) => r.status === 200,
-    'response time < 500ms': (r) => r.timings.duration < 500,
+    "status is 200": (r) => r.status === 200,
+    "response time < 500ms": (r) => r.timings.duration < 500,
   });
-  
+
   // Wait 1 second between iterations
   sleep(1);
 }
@@ -3682,7 +3508,7 @@ k6 run load-test.js
 ```javascript
 export const options = {
   vus: 50,
-  duration: '5m',
+  duration: "5m",
 };
 ```
 
@@ -3691,11 +3517,11 @@ export const options = {
 ```javascript
 export const options = {
   stages: [
-    { duration: '2m', target: 10 },   // Ramp up to 10 users
-    { duration: '5m', target: 10 },   // Stay at 10 users
-    { duration: '2m', target: 50 },   // Ramp up to 50 users
-    { duration: '5m', target: 50 },   // Stay at 50 users
-    { duration: '2m', target: 0 },    // Ramp down to 0
+    { duration: "2m", target: 10 }, // Ramp up to 10 users
+    { duration: "5m", target: 10 }, // Stay at 10 users
+    { duration: "2m", target: 50 }, // Ramp up to 50 users
+    { duration: "5m", target: 50 }, // Stay at 50 users
+    { duration: "2m", target: 0 }, // Ramp down to 0
   ],
 };
 ```
@@ -3705,10 +3531,10 @@ export const options = {
 ```javascript
 export const options = {
   stages: [
-    { duration: '30s', target: 10 },    // Normal load
-    { duration: '10s', target: 500 },   // Spike!
-    { duration: '30s', target: 500 },   // Sustain spike
-    { duration: '10s', target: 10 },    // Back to normal
+    { duration: "30s", target: 10 }, // Normal load
+    { duration: "10s", target: 500 }, // Spike!
+    { duration: "30s", target: 500 }, // Sustain spike
+    { duration: "10s", target: 10 }, // Back to normal
   ],
 };
 ```
@@ -3718,13 +3544,13 @@ export const options = {
 ```javascript
 export const options = {
   stages: [
-    { duration: '2m', target: 100 },
-    { duration: '5m', target: 100 },
-    { duration: '2m', target: 200 },
-    { duration: '5m', target: 200 },
-    { duration: '2m', target: 300 },
-    { duration: '5m', target: 300 },   // Keep increasing until it breaks
-    { duration: '10m', target: 0 },
+    { duration: "2m", target: 100 },
+    { duration: "5m", target: 100 },
+    { duration: "2m", target: 200 },
+    { duration: "5m", target: 200 },
+    { duration: "2m", target: 300 },
+    { duration: "5m", target: 300 }, // Keep increasing until it breaks
+    { duration: "10m", target: 0 },
   ],
 };
 ```
@@ -3760,22 +3586,22 @@ cd app/tests/load
 Create: `app/tests/load/basic.js`
 
 ```javascript
-import http from 'k6/http';
-import { check, sleep } from 'k6';
+import http from "k6/http";
+import { check, sleep } from "k6";
 
 export const options = {
   vus: 10,
-  duration: '30s',
+  duration: "30s",
 };
 
 export default function () {
-  const res = http.get('http://localhost:3000/api/health');
-  
+  const res = http.get("http://localhost:3000/api/health");
+
   check(res, {
-    'status is 200': (r) => r.status === 200,
-    'response time < 200ms': (r) => r.timings.duration < 200,
+    "status is 200": (r) => r.status === 200,
+    "response time < 200ms": (r) => r.timings.duration < 200,
   });
-  
+
   sleep(1);
 }
 ```
@@ -3795,18 +3621,18 @@ k6 run app/tests/load/basic.js
 Create: `app/tests/load/create-novel.js`
 
 ```javascript
-import http from 'k6/http';
-import { check, sleep } from 'k6';
+import http from "k6/http";
+import { check, sleep } from "k6";
 
 export const options = {
   stages: [
-    { duration: '30s', target: 10 },   // Ramp up
-    { duration: '1m', target: 10 },    // Stay at 10
-    { duration: '30s', target: 0 },    // Ramp down
+    { duration: "30s", target: 10 }, // Ramp up
+    { duration: "1m", target: 10 }, // Stay at 10
+    { duration: "30s", target: 0 }, // Ramp down
   ],
   thresholds: {
-    http_req_duration: ['p(95)<500'],  // 95% of requests must be < 500ms
-    http_req_failed: ['rate<0.01'],    // Error rate must be < 1%
+    http_req_duration: ["p(95)<500"], // 95% of requests must be < 500ms
+    http_req_failed: ["rate<0.01"], // Error rate must be < 1%
   },
 };
 
@@ -3816,24 +3642,25 @@ export default function () {
     polishTitle: `Test Novel ${__VU}-${__ITER}`,
     originalTitle: `Test Novel ${__VU}-${__ITER}`,
     yearPublished: 2024,
-    genres: ['Fiction', 'Drama'],
+    genres: ["Fiction", "Drama"],
   };
-  
-  const res = http.post('http://localhost:3000/api/novels', JSON.stringify(novel), {
-    headers: { 'Content-Type': 'application/json' },
+
+  const res = http.post("http://localhost:3000/api/novels", JSON.stringify(novel), {
+    headers: { "Content-Type": "application/json" },
   });
-  
+
   check(res, {
-    'status is 201': (r) => r.status === 201,
-    'has id': (r) => r.json('id') !== undefined,
-    'response time < 500ms': (r) => r.timings.duration < 500,
+    "status is 201": (r) => r.status === 201,
+    "has id": (r) => r.json("id") !== undefined,
+    "response time < 500ms": (r) => r.timings.duration < 500,
   });
-  
+
   sleep(1);
 }
 ```
 
 **Variables:**
+
 - `__VU` = Virtual User ID (1, 2, 3, ...)
 - `__ITER` = Iteration number (0, 1, 2, ...)
 
@@ -3878,7 +3705,7 @@ export default function () {
       const res = http.post('http://localhost:3000/api/login', { email: 'test@example.com', password: 'pass' });
       check(res, { 'login successful': (r) => r.status === 200 });
     });
-    
+
     group('Create Novel', () => {
       const res = http.post('http://localhost:3000/api/novels', { ... });
       check(res, { 'novel created': (r) => r.status === 201 });
@@ -3930,9 +3757,9 @@ export default function () {
   const start = new Date();
   const res = http.post('http://localhost:3000/api/novels', { ... });
   const duration = new Date() - start;
-  
+
   novelCreationTime.add(duration);
-  
+
   if (res.status !== 201) {
     novelErrors.add(1);
   }
@@ -3942,17 +3769,17 @@ export default function () {
 **4. Data Parameterization (Read from File)**
 
 ```javascript
-import { SharedArray } from 'k6/data';
-import papaparse from 'https://jslib.k6.io/papaparse/5.1.1/index.js';
+import { SharedArray } from "k6/data";
+import papaparse from "https://jslib.k6.io/papaparse/5.1.1/index.js";
 
-const novels = new SharedArray('novels', function () {
-  return papaparse.parse(open('./novels.csv'), { header: true }).data;
+const novels = new SharedArray("novels", function () {
+  return papaparse.parse(open("./novels.csv"), { header: true }).data;
 });
 
 export default function () {
   const novel = novels[__ITER % novels.length];
-  http.post('http://localhost:3000/api/novels', JSON.stringify(novel), {
-    headers: { 'Content-Type': 'application/json' },
+  http.post("http://localhost:3000/api/novels", JSON.stringify(novel), {
+    headers: { "Content-Type": "application/json" },
   });
 }
 ```
@@ -4019,7 +3846,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
-      
+
       - name: Setup k6
         run: |
           sudo gpg -k
@@ -4027,16 +3854,16 @@ jobs:
           echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
           sudo apt-get update
           sudo apt-get install k6
-      
+
       - name: Start server
         run: |
           npm install
           npm run dev:server &
           sleep 5
-      
+
       - name: Run load test
         run: k6 run app/tests/load/create-novel.js
-      
+
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v3
@@ -4051,10 +3878,10 @@ jobs:
 
 ```javascript
 // Don't start with:
-export const options = { vus: 10000, duration: '1h' };
+export const options = { vus: 10000, duration: "1h" };
 
 // Start with:
-export const options = { vus: 10, duration: '30s' };
+export const options = { vus: 10, duration: "30s" };
 
 // Then increase when you know it works
 ```
@@ -4063,7 +3890,7 @@ export const options = { vus: 10, duration: '30s' };
 
 ```javascript
 // ❌ BAD (same data for every request)
-const novel = { author: 'Test', title: 'Test' };
+const novel = { author: "Test", title: "Test" };
 
 // ✅ GOOD (unique data)
 const novel = {
@@ -4077,9 +3904,9 @@ const novel = {
 ```javascript
 export const options = {
   thresholds: {
-    http_req_duration: ['p(95)<500', 'p(99)<1000'],  // 95th %ile < 500ms, 99th < 1s
-    http_req_failed: ['rate<0.01'],                   // < 1% errors
-    checks: ['rate>0.99'],                            // > 99% checks pass
+    http_req_duration: ["p(95)<500", "p(99)<1000"], // 95th %ile < 500ms, 99th < 1s
+    http_req_failed: ["rate<0.01"], // < 1% errors
+    checks: ["rate>0.99"], // > 99% checks pass
   },
 };
 ```
@@ -4108,13 +3935,13 @@ psql noveltracker_dev -c "DELETE FROM novels WHERE author LIKE 'Test Author%';"
 
 **Key metrics:**
 
-| Metric | What it means | Good value |
-|---|---|---|
-| **http_req_duration** | Response time | p(95) < 500ms |
-| **http_req_failed** | Error rate | < 1% |
-| **http_reqs** | Throughput | Depends on target |
-| **vus** | Concurrent users | As configured |
-| **checks** | Assertion pass rate | > 99% |
+| Metric                | What it means       | Good value        |
+| --------------------- | ------------------- | ----------------- |
+| **http_req_duration** | Response time       | p(95) < 500ms     |
+| **http_req_failed**   | Error rate          | < 1%              |
+| **http_reqs**         | Throughput          | Depends on target |
+| **vus**               | Concurrent users    | As configured     |
+| **checks**            | Assertion pass rate | > 99%             |
 
 **Example analysis:**
 
@@ -4123,25 +3950,27 @@ http_req_duration..............: avg=120ms  min=50ms  max=2.5s  p(95)=450ms
 ```
 
 **Interpretation:**
+
 - Average response time: 120ms ✅ Good
 - Min: 50ms ✅ Fast path exists
 - Max: 2.5s ⚠️ Some requests are very slow (investigate!)
 - p(95): 450ms ✅ 95% of requests are under 450ms
 
 **When p(95) > threshold:**
+
 - Database queries might be slow
 - Server might be CPU-bound
 - Network latency
 - Not enough resources
 
 **When http_req_failed > 1%:**
+
 - Server errors (500)
 - Database connection pool exhausted
 - Out of memory
 - Incorrect test script
 
 ---
-
 
 ## Phase 5: Version Control with Git
 
@@ -6018,8 +5847,6 @@ Solutions:
 
 ---
 
-
-
 ### GitHub Actions — Modern CI/CD Alternative
 
 #### What is GitHub Actions?
@@ -6028,15 +5855,15 @@ Solutions:
 
 **GitHub Actions vs Jenkins:**
 
-| Feature | **GitHub Actions** | **Jenkins** |
-|---|---|---|
-| **Hosting** | GitHub-hosted (free runners) | Self-hosted (you manage servers) |
-| **Configuration** | YAML files in repo | Jenkinsfile or UI config |
-| **Setup** | Zero setup (built into GitHub) | Install, configure, maintain |
-| **Marketplace** | 10,000+ pre-built actions | Plugins (quality varies) |
-| **Free tier** | 2,000 minutes/month (public repos unlimited) | Only hosting costs |
-| **Integration** | Native GitHub (PRs, issues) | Requires webhooks |
-| **Best for** | GitHub projects, quick setup | Complex pipelines, self-hosted |
+| Feature           | **GitHub Actions**                           | **Jenkins**                      |
+| ----------------- | -------------------------------------------- | -------------------------------- |
+| **Hosting**       | GitHub-hosted (free runners)                 | Self-hosted (you manage servers) |
+| **Configuration** | YAML files in repo                           | Jenkinsfile or UI config         |
+| **Setup**         | Zero setup (built into GitHub)               | Install, configure, maintain     |
+| **Marketplace**   | 10,000+ pre-built actions                    | Plugins (quality varies)         |
+| **Free tier**     | 2,000 minutes/month (public repos unlimited) | Only hosting costs               |
+| **Integration**   | Native GitHub (PRs, issues)                  | Requires webhooks                |
+| **Best for**      | GitHub projects, quick setup                 | Complex pipelines, self-hosted   |
 
 **When to use GitHub Actions:**
 
@@ -6092,7 +5919,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    
+
     services:
       postgres:
         image: postgres:16
@@ -6107,38 +5934,38 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
-      
+          node-version: "20"
+          cache: "npm"
+
       - name: Install dependencies
         run: npm ci
-      
+
       - name: Run linter
         run: npm run lint --if-present
-      
+
       - name: Run migrations
         run: npm run migrate:test
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/noveltracker_test
-      
+
       - name: Run unit tests
         run: npm test
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/noveltracker_test
-      
+
       - name: Run E2E tests
         run: npm run test:e2e
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/noveltracker_test
-      
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
@@ -6150,21 +5977,21 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
-    
+
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-      
+          node-version: "20"
+
       - name: Build server
         run: npm run build --workspace app/server
-      
+
       - name: Build client
         run: npm run build --workspace app/client
-      
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -6177,15 +6004,15 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
-    
+
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
           name: build
-      
+
       - name: Deploy to production
         run: |
           echo "Deploying to production..."
@@ -6217,7 +6044,7 @@ on:
     branches:
       - main
       - develop
-      - 'feature/*'  # Any feature branch
+      - "feature/*" # Any feature branch
 ```
 
 **2. Pull request**
@@ -6234,7 +6061,7 @@ on:
 ```yaml
 on:
   schedule:
-    - cron: '0 2 * * *'  # Daily at 2 AM UTC
+    - cron: "0 2 * * *" # Daily at 2 AM UTC
 ```
 
 **4. Manual trigger**
@@ -6244,7 +6071,7 @@ on:
   workflow_dispatch:
     inputs:
       environment:
-        description: 'Environment to deploy to'
+        description: "Environment to deploy to"
         required: true
         type: choice
         options:
@@ -6274,8 +6101,8 @@ on:
 # Setup Node.js
 - uses: actions/setup-node@v4
   with:
-    node-version: '20'
-    cache: 'npm'
+    node-version: "20"
+    cache: "npm"
 
 # Setup Docker Buildx
 - uses: docker/setup-buildx-action@v3
@@ -6320,6 +6147,7 @@ on:
 Go to: Repo → Settings → Secrets and variables → Actions → New repository secret
 
 Add:
+
 - `AWS_ACCESS_KEY_ID`
 - `AWS_SECRET_ACCESS_KEY`
 - `DATABASE_URL`
@@ -6341,25 +6169,25 @@ env:
 jobs:
   test:
     runs-on: ubuntu-latest
-    
+
     strategy:
       matrix:
         node-version: [18, 20, 22]
         postgres-version: [14, 15, 16]
-    
+
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Setup Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-      
+
       - name: Setup PostgreSQL ${{ matrix.postgres-version }}
         uses: ikalnytskyi/action-setup-postgres@v5
         with:
           postgres-version: ${{ matrix.postgres-version }}
-      
+
       - run: npm test
 ```
 
@@ -6370,7 +6198,7 @@ jobs:
 **Without caching:**
 
 ```yaml
-- run: npm install  # Downloads 500 MB every time (2-3 minutes)
+- run: npm install # Downloads 500 MB every time (2-3 minutes)
 ```
 
 **With caching:**
@@ -6379,10 +6207,10 @@ jobs:
 - name: Setup Node.js
   uses: actions/setup-node@v4
   with:
-    node-version: '20'
-    cache: 'npm'  # Caches node_modules
+    node-version: "20"
+    cache: "npm" # Caches node_modules
 
-- run: npm ci  # Uses cache (10 seconds instead of 3 minutes)
+- run: npm ci # Uses cache (10 seconds instead of 3 minutes)
 ```
 
 **Custom caching:**
@@ -6441,7 +6269,7 @@ jobs:
 ```yaml
 jobs:
   build:
-    runs-on: self-hosted  # Instead of ubuntu-latest
+    runs-on: self-hosted # Instead of ubuntu-latest
 ```
 
 #### Workflow Status Badge
@@ -6472,7 +6300,7 @@ Shows: [![CI](https://img.shields.io/badge/build-passing-brightgreen)]
 jobs:
   test:
     strategy:
-      fail-fast: false  # Don't cancel other jobs if one fails
+      fail-fast: false # Don't cancel other jobs if one fails
       matrix:
         node-version: [18, 20, 22]
 ```
@@ -6485,7 +6313,7 @@ jobs:
   with:
     name: build
     path: dist/
-    retention-days: 7  # Auto-delete after 7 days
+    retention-days: 7 # Auto-delete after 7 days
 ```
 
 **4. Separate test and deploy jobs**
@@ -6495,9 +6323,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps: [...]
-  
+
   deploy:
-    needs: test  # Only runs if test passes
+    needs: test # Only runs if test passes
     runs-on: ubuntu-latest
     steps: [...]
 ```
@@ -6597,7 +6425,6 @@ jobs:
 
 ---
 
-
 ## Phase 7B: Environment Management — Dev, Test, Staging, Production
 
 ---
@@ -6607,6 +6434,7 @@ jobs:
 #### What are Environments?
 
 **Environment** = a separate instance of your application with its own:
+
 - Server/infrastructure
 - Database
 - Configuration
@@ -6614,12 +6442,12 @@ jobs:
 
 **The Four Standard Environments:**
 
-| Environment | Purpose | Who Uses It | Data | Uptime |
-|---|---|---|---|---|
-| **Local (Dev)** | Development on your laptop | Developers | Fake/sample | Down often |
-| **Test (QA)** | Automated testing | CI/CD pipeline | Test fixtures | Down often |
-| **Staging** | Pre-production validation | QA team, stakeholders | Prod-like data | High |
-| **Production** | Real users | Everyone | Real data | 24/7 |
+| Environment     | Purpose                    | Who Uses It           | Data           | Uptime     |
+| --------------- | -------------------------- | --------------------- | -------------- | ---------- |
+| **Local (Dev)** | Development on your laptop | Developers            | Fake/sample    | Down often |
+| **Test (QA)**   | Automated testing          | CI/CD pipeline        | Test fixtures  | Down often |
+| **Staging**     | Pre-production validation  | QA team, stakeholders | Prod-like data | High       |
+| **Production**  | Real users                 | Everyone              | Real data      | 24/7       |
 
 **Visual:**
 
@@ -6638,7 +6466,7 @@ Deploy to production (live!)
 **Problem without environments:**
 
 ```
-Developer: "Works on my machine!" 
+Developer: "Works on my machine!"
            ↓ deploys directly
 Production: 💥 CRASH 💥 (affects real users)
 ```
@@ -6735,7 +6563,7 @@ on: [push, pull_request]
 jobs:
   test:
     runs-on: ubuntu-latest
-    
+
     services:
       postgres:
         image: postgres:16
@@ -6745,18 +6573,18 @@ jobs:
           POSTGRES_PASSWORD: test
         ports:
           - 5432:5432
-    
+
     steps:
       - uses: actions/checkout@v3
       - uses: actions/setup-node@v3
         with:
-          node-version: '20'
-      
+          node-version: "20"
+
       - run: npm install
       - run: npm run migrate
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/noveltracker_test
-      
+
       - run: npm test
       - run: npm run test:e2e
 ```
@@ -6838,7 +6666,7 @@ stage('Deploy to Staging') {
 
 ```sql
 -- Copy prod to staging, then anonymize
-UPDATE users SET 
+UPDATE users SET
   email = 'user' || id || '@example.com',
   name = 'Test User ' || id,
   password_hash = 'dummy-hash';
@@ -6926,7 +6754,7 @@ LOG_LEVEL=warn
 export const config = {
   database: process.env.DATABASE_URL,
   apiUrl: process.env.API_URL,
-  logLevel: process.env.LOG_LEVEL || 'info',
+  logLevel: process.env.LOG_LEVEL || "info",
   port: process.env.PORT || 3000,
 };
 ```
@@ -7001,7 +6829,7 @@ Local (dev) → git push → Test (CI) → Staging → Production
 ```groovy
 pipeline {
   agent any
-  
+
   stages {
     stage('Test') {
       steps {
@@ -7009,21 +6837,21 @@ pipeline {
         sh 'npm test'
       }
     }
-    
+
     stage('Deploy to Staging') {
       when { branch 'develop' }
       steps {
         sh './deploy.sh staging'
       }
     }
-    
+
     stage('Approval') {
       when { branch 'main' }
       steps {
         input message: 'Deploy to production?', ok: 'Deploy'
       }
     }
-    
+
     stage('Deploy to Production') {
       when { branch 'main' }
       steps {
@@ -7213,26 +7041,26 @@ CREATE DATABASE noveltracker_test;
 
 ```javascript
 // app/server/src/config.js
-import dotenv from 'dotenv';
-import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
+import dotenv from "dotenv";
+import { fileURLToPath } from "url";
+import { dirname, join } from "path";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 // Load .env.{environment} or .env
-const env = process.env.NODE_ENV || 'development';
-const envFile = join(__dirname, '..', `.env.${env}`);
+const env = process.env.NODE_ENV || "development";
+const envFile = join(__dirname, "..", `.env.${env}`);
 
 dotenv.config({ path: envFile });
 
 export const config = {
   nodeEnv: env,
-  port: parseInt(process.env.PORT || '3000', 10),
+  port: parseInt(process.env.PORT || "3000", 10),
   database: {
     url: process.env.DATABASE_URL,
   },
-  logLevel: process.env.LOG_LEVEL || 'info',
+  logLevel: process.env.LOG_LEVEL || "info",
 };
 
 console.log(`Loaded config for environment: ${env}`);
@@ -7242,16 +7070,16 @@ console.log(`Loaded config for environment: ${env}`);
 
 ```javascript
 // app/tests/e2e/create-novel.spec.js
-import { test, expect } from '@playwright/test';
+import { test, expect } from "@playwright/test";
 
 test.beforeAll(async () => {
   // Ensure test DB is clean
-  process.env.DATABASE_URL = 'postgresql://localhost:5432/noveltracker_test';
+  process.env.DATABASE_URL = "postgresql://localhost:5432/noveltracker_test";
   // Run migrations if needed
 });
 
-test('should create a novel', async ({ page }) => {
-  await page.goto('http://localhost:5173');
+test("should create a novel", async ({ page }) => {
+  await page.goto("http://localhost:5173");
   // ... test code
 });
 ```
@@ -7270,7 +7098,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    
+
     services:
       postgres:
         image: postgres:16
@@ -7285,23 +7113,23 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-    
+
     steps:
       - uses: actions/checkout@v3
-      
+
       - name: Setup Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: '20'
-      
+          node-version: "20"
+
       - name: Install dependencies
         run: npm install
-      
+
       - name: Run migrations
         run: npm run migrate:test
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/noveltracker_test
-      
+
       - name: Run tests
         run: npm test
         env:
@@ -7361,8 +7189,8 @@ nano src/index.js  # Editing live code
 
 ```javascript
 // Don't deploy half-finished features
-if (process.env.ENABLE_COMMENTS === 'true') {
-  app.use('/api/comments', commentsRouter);
+if (process.env.ENABLE_COMMENTS === "true") {
+  app.use("/api/comments", commentsRouter);
 }
 
 // Staging: ENABLE_COMMENTS=true
@@ -7398,17 +7226,20 @@ while true; do curl https://api.noveltracker.com/health; sleep 5; done
 # ENVIRONMENTS.md
 
 ## Local
+
 - Database: localhost:5432
 - 1 server
 - Sample data
 
 ## Staging
+
 - Database: staging-db.internal:5432
 - 1 server (t3.small)
 - Anonymized prod data
 - URL: https://staging.noveltracker.com
 
 ## Production
+
 - Database: prod-db.internal:5432 (RDS)
 - 3 servers (t3.medium) behind ALB
 - Real data
@@ -7967,7 +7798,6 @@ Solution:
 
 ---
 
-
 ### CloudFront — Content Delivery Network (CDN)
 
 #### What is a CDN?
@@ -8010,12 +7840,12 @@ User in Tokyo → CloudFront Edge (Tokyo) → Server in Virginia
 
 #### CloudFront vs Other CDNs
 
-| CDN | Best For | Price | Integration |
-|---|---|---|---|
-| **CloudFront** | AWS users | $0.085/GB | Native AWS (S3, Lambda@Edge) |
-| **Cloudflare** | Small/medium sites | Free tier, then $20/mo | Easy, any origin |
-| **Fastly** | Real-time purging | $0.12/GB | Advanced VCL config |
-| **Akamai** | Enterprise | $$$$ | Largest network |
+| CDN            | Best For           | Price                  | Integration                  |
+| -------------- | ------------------ | ---------------------- | ---------------------------- |
+| **CloudFront** | AWS users          | $0.085/GB              | Native AWS (S3, Lambda@Edge) |
+| **Cloudflare** | Small/medium sites | Free tier, then $20/mo | Easy, any origin             |
+| **Fastly**     | Real-time purging  | $0.12/GB               | Advanced VCL config          |
+| **Akamai**     | Enterprise         | $$$$                   | Largest network              |
 
 **NovelTracker:** Use CloudFront if on AWS, Cloudflare if not.
 
@@ -8372,20 +8202,22 @@ User 4 → GET /api/novels → CloudFront → API (new database query)
 // Lambda@Edge function
 exports.handler = async (event) => {
   const request = event.Records[0].cf.request;
-  
-  if (request.uri === '/old-url') {
+
+  if (request.uri === "/old-url") {
     return {
-      status: '301',
-      statusDescription: 'Moved Permanently',
+      status: "301",
+      statusDescription: "Moved Permanently",
       headers: {
-        location: [{
-          key: 'Location',
-          value: '/new-url'
-        }]
-      }
+        location: [
+          {
+            key: "Location",
+            value: "/new-url",
+          },
+        ],
+      },
     };
   }
-  
+
   return request;
 };
 ```
@@ -8487,7 +8319,7 @@ API responses:     10-60 seconds
 
 ```json
 {
-  "Compress": true  // CloudFront compresses text files (HTML, CSS, JS)
+  "Compress": true // CloudFront compresses text files (HTML, CSS, JS)
 }
 ```
 
@@ -8526,7 +8358,6 @@ aws cloudwatch put-metric-alarm \
 ```
 
 ---
-
 
 ## Phase 9: HTTPS and Domain Names
 
@@ -8749,23 +8580,22 @@ server {
 }
 ```
 
-
 #### Traefik — Modern Reverse Proxy Alternative
 
 **Traefik** is a modern, cloud-native reverse proxy and load balancer designed for microservices and containers.
 
 **Traefik vs Nginx:**
 
-| Feature | **Traefik** | **Nginx** |
-|---|---|---|
-| **Configuration** | Automatic (service discovery) | Manual config files |
-| **Let's Encrypt** | Built-in, automatic | Manual with Certbot |
-| **Docker/Kubernetes** | Native integration | Requires config |
-| **Dynamic updates** | No restart needed | Reload config |
-| **Dashboard** | Built-in UI | Paid (Nginx Plus) |
-| **Learning curve** | Easy for containers | Steeper initially |
-| **Performance** | Very good | Excellent |
-| **Best for** | Microservices, Docker, k8s | Traditional apps, static sites |
+| Feature               | **Traefik**                   | **Nginx**                      |
+| --------------------- | ----------------------------- | ------------------------------ |
+| **Configuration**     | Automatic (service discovery) | Manual config files            |
+| **Let's Encrypt**     | Built-in, automatic           | Manual with Certbot            |
+| **Docker/Kubernetes** | Native integration            | Requires config                |
+| **Dynamic updates**   | No restart needed             | Reload config                  |
+| **Dashboard**         | Built-in UI                   | Paid (Nginx Plus)              |
+| **Learning curve**    | Easy for containers           | Steeper initially              |
+| **Performance**       | Very good                     | Excellent                      |
+| **Best for**          | Microservices, Docker, k8s    | Traditional apps, static sites |
 
 **When to use Traefik:**
 
@@ -8805,7 +8635,7 @@ User Browser
 
 ```yaml
 # docker-compose.yml
-version: '3.8'
+version: "3.8"
 
 services:
   traefik:
@@ -8813,10 +8643,10 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "8080:8080"  # Dashboard
+      - "8080:8080" # Dashboard
     command:
       - --api.dashboard=true
-      - --api.insecure=true  # For local dev only
+      - --api.insecure=true # For local dev only
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false
       - --entrypoints.web.address=:80
@@ -8904,16 +8734,16 @@ open https://noveltracker.com
 labels:
   # Enable Traefik for this container
   - "traefik.enable=true"
-  
+
   # Match requests to noveltracker.com
   - "traefik.http.routers.myapp.rule=Host(`noveltracker.com`)"
-  
+
   # Use HTTPS entrypoint
   - "traefik.http.routers.myapp.entrypoints=websecure"
-  
+
   # Automatic Let's Encrypt certificate
   - "traefik.http.routers.myapp.tls.certresolver=myresolver"
-  
+
   # Container port (not published port)
   - "traefik.http.services.myapp.loadbalancer.server.port=3000"
 ```
@@ -9032,7 +8862,7 @@ If not using Docker:
 providers:
   file:
     filename: /etc/traefik/dynamic.yml
-    watch: true  # Auto-reload on change
+    watch: true # Auto-reload on change
 ```
 
 ```yaml
@@ -9065,15 +8895,15 @@ services:
     command:
       # Disable insecure dashboard
       - --api.dashboard=true
-      - --api.insecure=false  # Secure dashboard
-      
+      - --api.insecure=false # Secure dashboard
+
       # Production TLS
       - --entrypoints.web.http.redirections.entrypoint.to=websecure
       - --entrypoints.web.http.redirections.entrypoint.scheme=https
-      
+
       # Security headers
       - --entrypoints.websecure.http.tls.options=default
-      
+
     labels:
       # Dashboard behind auth
       - "traefik.enable=true"
@@ -9133,7 +8963,6 @@ environment:
 This gets you `*.noveltracker.com` certificate (covers all subdomains).
 
 ---
-
 
 ### Hands-On Task: Add HTTPS to NovelTracker
 
@@ -10668,6 +10497,100 @@ kubectl rollout status deployment noveltracker-server
 kubectl rollout undo deployment noveltracker-server
 ```
 
+#### k9s — Terminal UI for Kubernetes (view ports, forward ports)
+
+**k9s** is a terminal UI for Kubernetes — think "htop for your cluster".
+It uses the same kubeconfig as `kubectl` (`~/.kube/config`), so anything you can
+do with `kubectl` you can do by browsing instead of typing long commands:
+watch pods, tail logs, open a shell, and see **ports** at a glance.
+
+**Why use it here:** k9s continuously refreshes resources and shows the
+**ports** of every Service and Pod (`port`, `targetPort`, `containerPort`). It can
+also **port-forward** any Pod or Service with one keystroke (`Shift-F`) — handy to
+reach a container (e.g. the NovelTracker API on port 3000) without editing a
+manifest or remembering a `kubectl port-forward` command.
+
+**Install and launch:**
+
+```bash
+# macOS
+brew install k9s
+
+# Open the current context (all namespaces)
+k9s
+
+# Start in a namespace / a specific cluster
+k9s -n noveltracker
+k9s --context minikube
+
+# Safe browse mode: no edits, deletes, or other writes
+k9s --readonly
+```
+
+**Core navigation (press `?` inside k9s for the full list):**
+
+| Key | Action |
+|---|---|
+| `:pods` `:deploy` `:svc` `:ns` `:ctx` | Jump to a view (pods, deployments, services, namespaces, contexts) |
+| `j` / `k` (or arrows) | Move up/down the list |
+| `/pattern` | Filter the current list |
+| `d` | Describe the resource (like `kubectl describe`) |
+| `l` | Show logs (streaming) |
+| `s` | Open a shell in the container (`kubectl exec`) |
+| `e` | Edit the live manifest |
+| `y` | View YAML |
+| `Ctrl-d` | Delete the resource (careful!) |
+| `:q` | Quit |
+
+**Ports: view and change**
+
+Kubernetes ports are declared in the manifest — a Service's `port` (what clients
+call), `targetPort` (the container port), and `nodePort`; a Pod's `containerPort`.
+To actually *change* one you edit the YAML and re-apply:
+
+```bash
+# Change the Service port/targetPort, save, and it re-applies
+kubectl edit svc/noveltracker-server -n noveltracker
+
+# Or in k9s: highlight the Service, press e, edit, then :w to write
+```
+
+Usually you don't need to change the manifest just to reach a service from your
+laptop — you **port-forward** instead. In k9s: select the Pod or Service and press
+`Shift-F`, then enter `localPort:containerPort` (defaults to the container port):
+
+```text
+# k9s port-forward prompt
+3000:3000    # localhost:3000 -> pod:3000   (NovelTracker API)
+5432:5432    # localhost:5432 -> pod:5432   (PostgreSQL)
+8080:80      # localhost:8080 -> service:80
+```
+
+The same thing by hand:
+
+```bash
+kubectl port-forward svc/noveltracker-server 3000:3000 -n noveltracker
+```
+
+This is the cluster equivalent of the local ports you set with `PORT=3000` in
+`.env` or `docker-compose.yml`: nothing in the cluster changes — you just open a
+tunnel from your machine to the Pod.
+
+**Try it with NovelTracker** (after the Minikube hands-on task below):
+
+```bash
+k9s -n noveltracker        # browse the namespace
+
+# :pods  -> select noveltracker-server-* -> l (logs) -> s (shell)
+# :svc   -> select the API Service      -> Shift-F -> 3000:3000
+curl http://localhost:3000/health
+```
+
+**Tips:** k9s is a client only — it changes nothing until you press a key that
+writes, and `--readonly` disables those keys entirely. Customize it with skins,
+`:alias`, and plugins (see the k9s docs). It is optional: `kubectl` still does
+everything; k9s just makes it faster to *see* and *reach* what is running.
+
 ### Hands-On Task: Run NovelTracker on Kubernetes (Minikube)
 
 #### Step 1: Install Minikube
@@ -11022,23 +10945,22 @@ kubectl rollout status deployment/noveltracker-server -n noveltracker
 6. **What is a rolling update?**
    - Answer: Gradually replacing old pods with new ones, ensuring zero downtime
 
-
 ### Traefik as Kubernetes Ingress Controller
 
 **Traefik** can replace Nginx as a Kubernetes Ingress Controller with automatic service discovery and Let's Encrypt integration.
 
 **Traefik Ingress vs Nginx Ingress:**
 
-| Feature | **Traefik Ingress** | **Nginx Ingress** |
-|---|---|---|
-| **Setup** | Helm install, done | Helm install, more config |
-| **Configuration** | Annotations + CRDs | Annotations |
-| **Let's Encrypt** | Built-in cert manager | External cert-manager needed |
-| **Dashboard** | Built-in | None (unless Nginx Plus) |
-| **TCP/UDP** | Native support | Requires ConfigMap |
-| **Middleware** | Rich (rate limit, auth, etc.) | Basic |
-| **Performance** | Very good | Excellent |
-| **Best for** | Microservices, rapid development | High-traffic, production scale |
+| Feature           | **Traefik Ingress**              | **Nginx Ingress**              |
+| ----------------- | -------------------------------- | ------------------------------ |
+| **Setup**         | Helm install, done               | Helm install, more config      |
+| **Configuration** | Annotations + CRDs               | Annotations                    |
+| **Let's Encrypt** | Built-in cert manager            | External cert-manager needed   |
+| **Dashboard**     | Built-in                         | None (unless Nginx Plus)       |
+| **TCP/UDP**       | Native support                   | Requires ConfigMap             |
+| **Middleware**    | Rich (rate limit, auth, etc.)    | Basic                          |
+| **Performance**   | Very good                        | Excellent                      |
+| **Best for**      | Microservices, rapid development | High-traffic, production scale |
 
 #### Install Traefik in Kubernetes
 
@@ -11111,13 +11033,13 @@ spec:
         app: noveltracker-server
     spec:
       containers:
-      - name: server
-        image: noveltracker/server:latest
-        ports:
-        - containerPort: 3000
-        env:
-        - name: DATABASE_URL
-          value: "postgresql://db:5432/noveltracker"
+        - name: server
+          image: noveltracker/server:latest
+          ports:
+            - containerPort: 3000
+          env:
+            - name: DATABASE_URL
+              value: "postgresql://db:5432/noveltracker"
 ---
 apiVersion: v1
 kind: Service
@@ -11128,8 +11050,8 @@ spec:
   selector:
     app: noveltracker-server
   ports:
-  - port: 80
-    targetPort: 3000
+    - port: 80
+      targetPort: 3000
 ```
 
 **Step 2: Create Traefik Ingress**
@@ -11151,14 +11073,14 @@ spec:
       services:
         - name: noveltracker-server
           port: 80
-    
+
     # Frontend routes
     - match: Host(`noveltracker.com`)
       kind: Rule
       services:
         - name: noveltracker-client
           port: 80
-  
+
   tls:
     certResolver: letsencrypt
 ```
@@ -11219,7 +11141,7 @@ metadata:
   namespace: noveltracker
 spec:
   basicAuth:
-    secret: authsecret  # kubectl create secret generic authsecret --from-literal=users=...
+    secret: authsecret # kubectl create secret generic authsecret --from-literal=users=...
 ```
 
 **Use middleware in IngressRoute:**
@@ -11311,10 +11233,11 @@ spec:
         - name: noveltracker-server
           port: 80
   tls:
-    certResolver: letsencrypt  # Automatic cert from Let's Encrypt
+    certResolver: letsencrypt # Automatic cert from Let's Encrypt
 ```
 
 **That's it!** Traefik automatically:
+
 1. Requests certificate from Let's Encrypt
 2. Stores in `/data/acme.json`
 3. Renews before expiry
@@ -11332,8 +11255,8 @@ metadata:
   namespace: noveltracker
 spec:
   rateLimit:
-    average: 100     # 100 requests per second average
-    burst: 200       # Allow burst up to 200
+    average: 100 # 100 requests per second average
+    burst: 200 # Allow burst up to 200
     period: 1s
 ---
 apiVersion: traefik.io/v1alpha1
@@ -11394,7 +11317,7 @@ spec:
       middlewares:
         - name: strip-api-prefix
       services:
-        - name: noveltracker-server  # Receives /novels instead of /api/novels
+        - name: noveltracker-server # Receives /novels instead of /api/novels
           port: 80
 ```
 
@@ -11475,9 +11398,9 @@ metrics:
 **Prometheus scrape config:**
 
 ```yaml
-- job_name: 'traefik'
+- job_name: "traefik"
   static_configs:
-    - targets: ['traefik.traefik.svc.cluster.local:9100']
+    - targets: ["traefik.traefik.svc.cluster.local:9100"]
 ```
 
 **Key metrics:**
@@ -11517,7 +11440,6 @@ Import in Grafana → shows request rate, response times, error rates.
 **NovelTracker recommendation:** Start with Traefik for ease of use, switch to Nginx if performance becomes critical.
 
 ---
-
 
 ### Helm — Kubernetes Package Manager
 
@@ -11617,13 +11539,13 @@ helm install my-db bitnami/postgresql
 
 #### Why Use Helm?
 
-| Without Helm | With Helm |
-|---|---|
-| Manage 10+ YAML files | One chart directory |
-| Copy-paste for staging/prod | One chart + multiple values files |
-| Manual version tracking | Built-in release history |
-| Hard to rollback | `helm rollback` to any version |
-| No package sharing | Public Helm repos (like npm registry) |
+| Without Helm                | With Helm                             |
+| --------------------------- | ------------------------------------- |
+| Manage 10+ YAML files       | One chart directory                   |
+| Copy-paste for staging/prod | One chart + multiple values files     |
+| Manual version tracking     | Built-in release history              |
+| Hard to rollback            | `helm rollback` to any version        |
+| No package sharing          | Public Helm repos (like npm registry) |
 
 **Example: Deploy PostgreSQL**
 
@@ -11839,9 +11761,9 @@ replicas: {{ .Values.replicaCount }}
 
 ```yaml
 # values.yaml
-replicaCount: 2         # Safe default
+replicaCount: 2 # Safe default
 image:
-  tag: "latest"         # Can override in prod
+  tag: "latest" # Can override in prod
 ```
 
 **3. Use separate values files per environment**
@@ -11855,8 +11777,8 @@ helm install staging ./chart -f values-staging.yaml
 
 ```yaml
 # Chart.yaml
-version: 1.2.0        # Chart version (bump when YAML changes)
-appVersion: "2.3.0"   # App version (your Docker image tag)
+version: 1.2.0 # Chart version (bump when YAML changes)
+appVersion: "2.3.0" # App version (your Docker image tag)
 ```
 
 **5. Test before installing**
@@ -11889,13 +11811,11 @@ helm template my-release ./my-chart
 
 **For NovelTracker:** Start with plain Kubernetes YAML (Phase 11). Add Helm later when you have staging + production environments and want easier management.
 
-
 ---
 
 **You now understand Kubernetes basics!** This is enough to run NovelTracker in a production Kubernetes cluster.
 
 ---
-
 
 ## Phase 11B: Terraform — Infrastructure as Code
 
@@ -11923,11 +11843,11 @@ helm template my-release ./my-chart
 resource "aws_instance" "server" {
   ami           = "ami-0c55b159cbfafe1f0"
   instance_type = "t3.medium"
-  
+
   root_block_device {
     volume_size = 20
   }
-  
+
   tags = {
     Name = "noveltracker-${var.environment}"
   }
@@ -11949,13 +11869,13 @@ terraform apply  # Creates infrastructure
 
 #### Terraform vs Alternatives
 
-| Tool | Language | Cloud Support | State Management | Best For |
-|---|---|---|---|---|
-| **Terraform** | HCL (HashiCorp Config Language) | Multi-cloud | Remote state | Multi-cloud, flexibility |
-| **CloudFormation** | YAML/JSON | AWS only | AWS-managed | AWS-only projects |
-| **Pulumi** | TypeScript/Python/Go | Multi-cloud | Remote state | Developers who prefer real code |
-| **Ansible** | YAML | Config management | No state | Server configuration |
-| **CDK** | TypeScript/Python | AWS (via CloudFormation) | AWS-managed | AWS with real programming language |
+| Tool               | Language                        | Cloud Support            | State Management | Best For                           |
+| ------------------ | ------------------------------- | ------------------------ | ---------------- | ---------------------------------- |
+| **Terraform**      | HCL (HashiCorp Config Language) | Multi-cloud              | Remote state     | Multi-cloud, flexibility           |
+| **CloudFormation** | YAML/JSON                       | AWS only                 | AWS-managed      | AWS-only projects                  |
+| **Pulumi**         | TypeScript/Python/Go            | Multi-cloud              | Remote state     | Developers who prefer real code    |
+| **Ansible**        | YAML                            | Config management        | No state         | Server configuration               |
+| **CDK**            | TypeScript/Python               | AWS (via CloudFormation) | AWS-managed      | AWS with real programming language |
 
 **NovelTracker:** Use Terraform (multi-cloud, widely adopted).
 
@@ -12004,14 +11924,14 @@ Create: `terraform/providers.tf`
 ```terraform
 terraform {
   required_version = ">= 1.6.0"
-  
+
   required_providers {
     aws = {
       source  = "hashicorp/aws"
       version = "~> 5.0"
     }
   }
-  
+
   backend "s3" {
     bucket = "noveltracker-terraform-state"
     key    = "prod/terraform.tfstate"
@@ -12021,7 +11941,7 @@ terraform {
 
 provider "aws" {
   region = var.aws_region
-  
+
   default_tags {
     tags = {
       Project     = "NovelTracker"
@@ -12070,7 +11990,7 @@ resource "aws_vpc" "main" {
   cidr_block           = "10.0.0.0/16"
   enable_dns_hostnames = true
   enable_dns_support   = true
-  
+
   tags = {
     Name = "noveltracker-vpc"
   }
@@ -12082,7 +12002,7 @@ resource "aws_subnet" "public" {
   cidr_block              = "10.0.${count.index}.0/24"
   availability_zone       = data.aws_availability_zones.available.names[count.index]
   map_public_ip_on_launch = true
-  
+
   tags = {
     Name = "noveltracker-public-${count.index + 1}"
   }
@@ -12090,7 +12010,7 @@ resource "aws_subnet" "public" {
 
 resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
-  
+
   tags = {
     Name = "noveltracker-igw"
   }
@@ -12098,12 +12018,12 @@ resource "aws_internet_gateway" "main" {
 
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
-  
+
   route {
     cidr_block = "0.0.0.0/0"
     gateway_id = aws_internet_gateway.main.id
   }
-  
+
   tags = {
     Name = "noveltracker-public-rt"
   }
@@ -12127,28 +12047,28 @@ resource "aws_security_group" "server" {
   name        = "noveltracker-server"
   description = "Allow HTTP/HTTPS traffic"
   vpc_id      = aws_vpc.main.id
-  
+
   ingress {
     from_port   = 80
     to_port     = 80
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
-  
+
   ingress {
     from_port   = 443
     to_port     = 443
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
-  
+
   egress {
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
-  
+
   tags = {
     Name = "noveltracker-server-sg"
   }
@@ -12157,7 +12077,7 @@ resource "aws_security_group" "server" {
 data "aws_ami" "amazon_linux" {
   most_recent = true
   owners      = ["amazon"]
-  
+
   filter {
     name   = "name"
     values = ["amzn2-ami-hvm-*-x86_64-gp2"]
@@ -12168,14 +12088,14 @@ resource "aws_instance" "server" {
   ami           = data.aws_ami.amazon_linux.id
   instance_type = var.instance_type
   subnet_id     = aws_subnet.public[0].id
-  
+
   vpc_security_group_ids = [aws_security_group.server.id]
-  
+
   user_data = templatefile("${path.module}/user-data.sh", {
     db_host     = aws_db_instance.postgres.address
     db_password = var.db_password
   })
-  
+
   tags = {
     Name = "noveltracker-server"
   }
@@ -12189,14 +12109,14 @@ resource "aws_security_group" "db" {
   name        = "noveltracker-db"
   description = "Allow PostgreSQL traffic from server"
   vpc_id      = aws_vpc.main.id
-  
+
   ingress {
     from_port       = 5432
     to_port         = 5432
     protocol        = "tcp"
     security_groups = [aws_security_group.server.id]
   }
-  
+
   tags = {
     Name = "noveltracker-db-sg"
   }
@@ -12205,7 +12125,7 @@ resource "aws_security_group" "db" {
 resource "aws_db_subnet_group" "main" {
   name       = "noveltracker-db-subnet-group"
   subnet_ids = aws_subnet.public[*].id
-  
+
   tags = {
     Name = "noveltracker-db-subnet-group"
   }
@@ -12218,18 +12138,18 @@ resource "aws_db_instance" "postgres" {
   instance_class       = "db.t3.micro"
   allocated_storage    = 20
   storage_type         = "gp3"
-  
+
   db_name  = "noveltracker"
   username = "dbadmin"
   password = var.db_password
-  
+
   vpc_security_group_ids = [aws_security_group.db.id]
   db_subnet_group_name   = aws_db_subnet_group.main.name
-  
+
   skip_final_snapshot = var.environment != "prod"
-  
+
   backup_retention_period = var.environment == "prod" ? 7 : 1
-  
+
   tags = {
     Name = "noveltracker-db"
   }
@@ -12362,7 +12282,7 @@ terraform {
     bucket = "noveltracker-terraform-state"
     key    = "prod/terraform.tfstate"
     region = "us-east-1"
-    
+
     dynamodb_table = "terraform-locks"  # Prevents concurrent applies
     encrypt        = true
   }
@@ -12431,7 +12351,7 @@ variable "instance_type" {
 ```terraform
 module "noveltracker" {
   source = "../modules/noveltracker"
-  
+
   environment   = "staging"
   vpc_cidr      = "10.1.0.0/16"
   instance_type = "t3.small"
@@ -12443,7 +12363,7 @@ module "noveltracker" {
 ```terraform
 module "noveltracker" {
   source = "../modules/noveltracker"
-  
+
   environment   = "prod"
   vpc_cidr      = "10.0.0.0/16"
   instance_type = "t3.medium"
@@ -12531,31 +12451,31 @@ on:
   push:
     branches: [main]
     paths:
-      - 'terraform/**'
+      - "terraform/**"
 
 jobs:
   terraform:
     runs-on: ubuntu-latest
-    
+
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.6.0
-      
+
       - name: Terraform Init
         run: terraform init
         working-directory: terraform
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      
+
       - name: Terraform Plan
         run: terraform plan -out=tfplan
         working-directory: terraform
-      
+
       - name: Terraform Apply
         if: github.ref == 'refs/heads/main'
         run: terraform apply -auto-approve tfplan
@@ -12581,7 +12501,6 @@ terraform destroy -target=aws_instance.server
 ```
 
 ---
-
 
 ## Phase 12: GitOps with ArgoCD — Automated Deployment
 
@@ -13741,7 +13660,6 @@ done
 
 ---
 
-
 ### ELK Stack — Centralized Logging
 
 #### What is Centralized Logging?
@@ -13784,7 +13702,7 @@ Search all logs from one place
 
 ```yaml
 # docker-compose-elk.yml
-version: '3.8'
+version: "3.8"
 
 services:
   elasticsearch:
@@ -13828,7 +13746,7 @@ volumes:
 filebeat.inputs:
   - type: container
     paths:
-      - '/var/lib/docker/containers/*/*.log'
+      - "/var/lib/docker/containers/*/*.log"
 
 processors:
   - add_docker_metadata:
@@ -13872,12 +13790,12 @@ open http://localhost:5601
 
 **Loki vs ELK:**
 
-| Feature | **Loki** | **ELK** |
-|---|---|---|
-| Resource usage | Low | High |
-| Index | Labels only | Full-text |
-| Query language | LogQL (like PromQL) | Lucene |
-| Best for | Kubernetes, low resources | Complex queries, large scale |
+| Feature        | **Loki**                  | **ELK**                      |
+| -------------- | ------------------------- | ---------------------------- |
+| Resource usage | Low                       | High                         |
+| Index          | Labels only               | Full-text                    |
+| Query language | LogQL (like PromQL)       | Lucene                       |
+| Best for       | Kubernetes, low resources | Complex queries, large scale |
 
 **Install Loki:**
 
@@ -13887,13 +13805,13 @@ services:
     image: grafana/loki:2.9.0
     ports:
       - "3100:3100"
-  
+
   promtail:
     image: grafana/promtail:2.9.0
     volumes:
       - /var/log:/var/log
     command: -config.file=/etc/promtail/config.yml
-  
+
   grafana:
     image: grafana/grafana:latest
     ports:
@@ -13901,7 +13819,6 @@ services:
 ```
 
 Add Loki as data source in Grafana → query logs with LogQL.
-
 
 ## Phase 14: Load Balancing & Auto-Scaling
 
@@ -15068,7 +14985,6 @@ docker restart noveltracker-server
 - Want to rewrite Comments in Python while keeping rest in Node
 - Team splits into sub-teams per feature
 
-
 ### Microservices Deep Dive
 
 #### Microservices Communication Patterns
@@ -15080,7 +14996,7 @@ docker restart noveltracker-server
 ```
 Client → Auth Service (GET /verify-token)
        ← {valid: true, userId: 123}
-       
+
 Client → Novel Service (GET /novels?userId=123)
        ← [{novel1}, {novel2}]
 ```
@@ -15106,10 +15022,10 @@ message Novel {
 **Node.js client:**
 
 ```javascript
-import { NovelServiceClient } from './generated/novel_grpc_pb';
+import { NovelServiceClient } from "./generated/novel_grpc_pb";
 
-const client = new NovelServiceClient('novel-service:50051');
-const novel = await client.getNovel({ id: '123' });
+const client = new NovelServiceClient("novel-service:50051");
+const novel = await client.getNovel({ id: "123" });
 ```
 
 **2. Asynchronous (Event-Driven)**
@@ -15136,29 +15052,29 @@ Analytics Service subscribes → tracks event
 
 ```javascript
 // Novel Service (publisher)
-import amqp from 'amqplib';
+import amqp from "amqplib";
 
 async function publishNovelCreated(novel) {
-  const connection = await amqp.connect('amqp://rabbitmq');
+  const connection = await amqp.connect("amqp://rabbitmq");
   const channel = await connection.createChannel();
-  await channel.assertExchange('novels', 'topic');
-  
-  channel.publish('novels', 'novel.created', Buffer.from(JSON.stringify(novel)));
-  console.log('Published: novel.created', novel.id);
+  await channel.assertExchange("novels", "topic");
+
+  channel.publish("novels", "novel.created", Buffer.from(JSON.stringify(novel)));
+  console.log("Published: novel.created", novel.id);
 }
 
 // Email Service (subscriber)
 async function subscribeNovelCreated() {
-  const connection = await amqp.connect('amqp://rabbitmq');
+  const connection = await amqp.connect("amqp://rabbitmq");
   const channel = await connection.createChannel();
-  await channel.assertExchange('novels', 'topic');
-  
-  const q = await channel.assertQueue('', { exclusive: true });
-  await channel.bindQueue(q.queue, 'novels', 'novel.created');
-  
+  await channel.assertExchange("novels", "topic");
+
+  const q = await channel.assertQueue("", { exclusive: true });
+  await channel.bindQueue(q.queue, "novels", "novel.created");
+
   channel.consume(q.queue, (msg) => {
     const novel = JSON.parse(msg.content.toString());
-    console.log('Sending email for novel:', novel.id);
+    console.log("Sending email for novel:", novel.id);
     sendEmail(novel.author, `Your novel "${novel.title}" was created!`);
     channel.ack(msg);
   });
@@ -15189,35 +15105,35 @@ Mobile App → API Gateway → Auth Service
 
 ```javascript
 // api-gateway/src/index.js
-import express from 'express';
-import axios from 'axios';
+import express from "express";
+import axios from "axios";
 
 const app = express();
 
 // Route to Auth Service
-app.post('/api/login', async (req, res) => {
-  const response = await axios.post('http://auth-service:3000/login', req.body);
+app.post("/api/login", async (req, res) => {
+  const response = await axios.post("http://auth-service:3000/login", req.body);
   res.json(response.data);
 });
 
 // Route to Novel Service
-app.get('/api/novels', async (req, res) => {
-  const response = await axios.get('http://novel-service:3000/novels', {
-    headers: { Authorization: req.headers.authorization }
+app.get("/api/novels", async (req, res) => {
+  const response = await axios.get("http://novel-service:3000/novels", {
+    headers: { Authorization: req.headers.authorization },
   });
   res.json(response.data);
 });
 
 // Aggregation: Get novel + comments in one call
-app.get('/api/novels/:id/full', async (req, res) => {
+app.get("/api/novels/:id/full", async (req, res) => {
   const [novel, comments] = await Promise.all([
     axios.get(`http://novel-service:3000/novels/${req.params.id}`),
-    axios.get(`http://comment-service:3000/comments?novelId=${req.params.id}`)
+    axios.get(`http://comment-service:3000/comments?novelId=${req.params.id}`),
   ]);
-  
+
   res.json({
     ...novel.data,
-    comments: comments.data
+    comments: comments.data,
   });
 });
 
@@ -15243,29 +15159,29 @@ Where is Auth Service? http://auth:3000? http://10.0.1.5:3000?
 **Solution 1: Hard-coded URLs (simple, not scalable)**
 
 ```javascript
-const AUTH_SERVICE_URL = 'http://auth-service:3000';
+const AUTH_SERVICE_URL = "http://auth-service:3000";
 ```
 
 **Solution 2: Service Registry (Consul, Eureka)**
 
 ```javascript
-import consul from 'consul';
+import consul from "consul";
 
 const client = consul();
 
 // Auth Service registers itself
 await client.agent.service.register({
-  name: 'auth-service',
-  address: '10.0.1.5',
+  name: "auth-service",
+  address: "10.0.1.5",
   port: 3000,
   check: {
-    http: 'http://10.0.1.5:3000/health',
-    interval: '10s'
-  }
+    http: "http://10.0.1.5:3000/health",
+    interval: "10s",
+  },
 });
 
 // Novel Service discovers Auth Service
-const services = await client.health.service('auth-service');
+const services = await client.health.service("auth-service");
 const authUrl = `http://${services[0].Service.Address}:${services[0].Service.Port}`;
 ```
 
@@ -15273,10 +15189,10 @@ const authUrl = `http://${services[0].Service.Address}:${services[0].Service.Por
 
 ```javascript
 // In Kubernetes, services have DNS names automatically
-const AUTH_SERVICE_URL = 'http://auth-service.default.svc.cluster.local:3000';
+const AUTH_SERVICE_URL = "http://auth-service.default.svc.cluster.local:3000";
 
 // Or short form:
-const AUTH_SERVICE_URL = 'http://auth-service:3000';
+const AUTH_SERVICE_URL = "http://auth-service:3000";
 ```
 
 #### Data Management in Microservices
@@ -15350,23 +15266,23 @@ If step 3 fails, need to undo steps 1-2
 // Order Service
 async function createOrder(order) {
   await db.orders.insert(order);
-  await publishEvent('order.created', order);
+  await publishEvent("order.created", order);
 }
 
 // Payment Service
-onEvent('order.created', async (order) => {
+onEvent("order.created", async (order) => {
   try {
     await chargeCard(order.amount);
-    await publishEvent('payment.succeeded', order);
+    await publishEvent("payment.succeeded", order);
   } catch (error) {
-    await publishEvent('payment.failed', order);
+    await publishEvent("payment.failed", order);
   }
 });
 
 // Order Service (compensating transaction)
-onEvent('payment.failed', async (order) => {
-  await db.orders.update(order.id, { status: 'cancelled' });
-  await publishEvent('order.cancelled', order);
+onEvent("payment.failed", async (order) => {
+  await db.orders.update(order.id, { status: "cancelled" });
+  await publishEvent("order.cancelled", order);
 });
 ```
 
@@ -15427,10 +15343,10 @@ spec:
         app: novel-service
     spec:
       containers:
-      - name: app
-        image: novel-service:latest
-        ports:
-        - containerPort: 3000
+        - name: app
+          image: novel-service:latest
+          ports:
+            - containerPort: 3000
       # Istio automatically injects sidecar proxy
 ```
 
@@ -15444,12 +15360,12 @@ metadata:
   name: novel-service
 spec:
   hosts:
-  - novel-service
+    - novel-service
   http:
-  - retries:
-      attempts: 3
-      perTryTimeout: 2s
-      retryOn: 5xx,reset,connect-failure
+    - retries:
+        attempts: 3
+        perTryTimeout: 2s
+        retryOn: 5xx,reset,connect-failure
 ```
 
 **Circuit breaker:**
@@ -15492,32 +15408,32 @@ Create: `services/auth-service/`
 
 ```javascript
 // services/auth-service/src/index.js
-import express from 'express';
-import jwt from 'jsonwebtoken';
-import bcrypt from 'bcrypt';
-import pg from 'pg';
+import express from "express";
+import jwt from "jsonwebtoken";
+import bcrypt from "bcrypt";
+import pg from "pg";
 
 const app = express();
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 
-app.post('/login', async (req, res) => {
+app.post("/login", async (req, res) => {
   const { email, password } = req.body;
-  const user = await db.query('SELECT * FROM users WHERE email = $1', [email]);
-  
+  const user = await db.query("SELECT * FROM users WHERE email = $1", [email]);
+
   if (!user.rows[0]) {
-    return res.status(401).json({ error: 'Invalid credentials' });
+    return res.status(401).json({ error: "Invalid credentials" });
   }
-  
+
   const valid = await bcrypt.compare(password, user.rows[0].password_hash);
   if (!valid) {
-    return res.status(401).json({ error: 'Invalid credentials' });
+    return res.status(401).json({ error: "Invalid credentials" });
   }
-  
+
   const token = jwt.sign({ userId: user.rows[0].id }, process.env.JWT_SECRET);
   res.json({ token });
 });
 
-app.post('/verify-token', async (req, res) => {
+app.post("/verify-token", async (req, res) => {
   try {
     const decoded = jwt.verify(req.body.token, process.env.JWT_SECRET);
     res.json({ valid: true, userId: decoded.userId });
@@ -15535,44 +15451,46 @@ Create: `services/novel-service/`
 
 ```javascript
 // services/novel-service/src/index.js
-import express from 'express';
-import pg from 'pg';
-import axios from 'axios';
+import express from "express";
+import pg from "pg";
+import axios from "axios";
 
 const app = express();
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 
 // Middleware: Verify token with Auth Service
 async function authenticate(req, res, next) {
-  const token = req.headers.authorization?.split(' ')[1];
+  const token = req.headers.authorization?.split(" ")[1];
   if (!token) {
-    return res.status(401).json({ error: 'No token' });
+    return res.status(401).json({ error: "No token" });
   }
-  
-  const response = await axios.post('http://auth-service:3001/verify-token', { token });
+
+  const response = await axios.post("http://auth-service:3001/verify-token", { token });
   if (!response.data.valid) {
-    return res.status(401).json({ error: 'Invalid token' });
+    return res.status(401).json({ error: "Invalid token" });
   }
-  
+
   req.userId = response.data.userId;
   next();
 }
 
-app.get('/novels', authenticate, async (req, res) => {
-  const novels = await db.query('SELECT * FROM novels WHERE user_id = $1', [req.userId]);
+app.get("/novels", authenticate, async (req, res) => {
+  const novels = await db.query("SELECT * FROM novels WHERE user_id = $1", [req.userId]);
   res.json(novels.rows);
 });
 
-app.post('/novels', authenticate, async (req, res) => {
+app.post("/novels", authenticate, async (req, res) => {
   const { author, title, year } = req.body;
-  const result = await db.query(
-    'INSERT INTO novels (user_id, author, polish_title, year_published) VALUES ($1, $2, $3, $4) RETURNING *',
-    [req.userId, author, title, year]
-  );
-  
+  const result = await db.query("INSERT INTO novels (user_id, author, polish_title, year_published) VALUES ($1, $2, $3, $4) RETURNING *", [
+    req.userId,
+    author,
+    title,
+    year,
+  ]);
+
   // Publish event (async)
-  await publishEvent('novel.created', result.rows[0]);
-  
+  await publishEvent("novel.created", result.rows[0]);
+
   res.json(result.rows[0]);
 });
 
@@ -15583,32 +15501,38 @@ app.listen(3002);
 
 ```javascript
 // services/api-gateway/src/index.js
-import express from 'express';
-import { createProxyMiddleware } from 'http-proxy-middleware';
+import express from "express";
+import { createProxyMiddleware } from "http-proxy-middleware";
 
 const app = express();
 
 // Proxy to Auth Service
-app.use('/api/auth', createProxyMiddleware({
-  target: 'http://auth-service:3001',
-  pathRewrite: { '^/api/auth': '' }
-}));
+app.use(
+  "/api/auth",
+  createProxyMiddleware({
+    target: "http://auth-service:3001",
+    pathRewrite: { "^/api/auth": "" },
+  }),
+);
 
 // Proxy to Novel Service
-app.use('/api/novels', createProxyMiddleware({
-  target: 'http://novel-service:3002',
-  pathRewrite: { '^/api/novels': '/novels' }
-}));
+app.use(
+  "/api/novels",
+  createProxyMiddleware({
+    target: "http://novel-service:3002",
+    pathRewrite: { "^/api/novels": "/novels" },
+  }),
+);
 
 app.listen(8080);
-console.log('API Gateway running on :8080');
+console.log("API Gateway running on :8080");
 ```
 
 **Step 5: Docker Compose for Local Dev**
 
 ```yaml
 # docker-compose.yml
-version: '3.8'
+version: "3.8"
 
 services:
   auth-service:
@@ -15618,14 +15542,14 @@ services:
       JWT_SECRET: secret
     ports:
       - "3001:3001"
-  
+
   novel-service:
     build: ./services/novel-service
     environment:
       DATABASE_URL: postgresql://postgres:postgres@db:5432/novels
     ports:
       - "3002:3002"
-  
+
   api-gateway:
     build: ./services/api-gateway
     ports:
@@ -15633,7 +15557,7 @@ services:
     depends_on:
       - auth-service
       - novel-service
-  
+
   db:
     image: postgres:16
     environment:
@@ -15658,16 +15582,15 @@ curl -X GET http://localhost:8080/api/novels \
 
 #### Microservices Challenges & Solutions
 
-| Challenge | Solution |
-|---|---|
-| **Distributed tracing** (track request across services) | OpenTelemetry, Jaeger, Zipkin |
-| **Centralized logging** (logs from 10+ services) | ELK Stack (Elasticsearch, Logstash, Kibana) |
-| **Service versioning** (breaking changes) | API versioning, feature flags |
-| **Testing** (integration tests across services) | Contract testing (Pact), Docker Compose for local |
-| **Data consistency** (eventual consistency) | Saga pattern, event sourcing |
-| **Performance** (network latency) | gRPC instead of REST, caching |
-| **Security** (service-to-service auth) | mTLS, service mesh, JWT |
-
+| Challenge                                               | Solution                                          |
+| ------------------------------------------------------- | ------------------------------------------------- |
+| **Distributed tracing** (track request across services) | OpenTelemetry, Jaeger, Zipkin                     |
+| **Centralized logging** (logs from 10+ services)        | ELK Stack (Elasticsearch, Logstash, Kibana)       |
+| **Service versioning** (breaking changes)               | API versioning, feature flags                     |
+| **Testing** (integration tests across services)         | Contract testing (Pact), Docker Compose for local |
+| **Data consistency** (eventual consistency)             | Saga pattern, event sourcing                      |
+| **Performance** (network latency)                       | gRPC instead of REST, caching                     |
+| **Security** (service-to-service auth)                  | mTLS, service mesh, JWT                           |
 
 #### What is Redis?
 
@@ -16430,11 +16353,11 @@ Tasks are deleted after completion (not kept forever like Kafka)
 
 **Key difference:**
 
-| | **RabbitMQ** | **Kafka** |
-|---|---|---|
-| **Purpose** | Process tasks | Record events |
-| **After consumption** | Message deleted | Message kept (days/weeks) |
-| **Example** | "Send this email" (do once) | "User bought X" (many services care) |
+|                       | **RabbitMQ**                | **Kafka**                            |
+| --------------------- | --------------------------- | ------------------------------------ |
+| **Purpose**           | Process tasks               | Record events                        |
+| **After consumption** | Message deleted             | Message kept (days/weeks)            |
+| **Example**           | "Send this email" (do once) | "User bought X" (many services care) |
 
 #### Why NovelTracker Doesn't Need Message Brokers (Yet)
 
@@ -16457,14 +16380,14 @@ User clicks "Create Novel" → waits 100ms → sees "Success!"
 
 **When you WOULD need a message broker:**
 
-| Scenario | Why you'd need it |
-|---|---|
+| Scenario                | Why you'd need it                                                                             |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
 | **Email notifications** | User creates novel → queue email task → return immediately → worker sends email in background |
-| **Image processing** | User uploads cover → queue resize task → show "Processing..." → worker resizes → updates URL |
-| **High traffic** | 1000 novels/second → broker buffers requests → workers process at their own pace |
-| **Microservices** | Separate services (users, novels, recommendations) → communicate via events |
-| **Analytics** | Track every action → Kafka streams events → analytics pipeline processes |
-| **Audit trail** | Legal requirement to log every change → Kafka keeps permanent record |
+| **Image processing**    | User uploads cover → queue resize task → show "Processing..." → worker resizes → updates URL  |
+| **High traffic**        | 1000 novels/second → broker buffers requests → workers process at their own pace              |
+| **Microservices**       | Separate services (users, novels, recommendations) → communicate via events                   |
+| **Analytics**           | Track every action → Kafka streams events → analytics pipeline processes                      |
+| **Audit trail**         | Legal requirement to log every change → Kafka keeps permanent record                          |
 
 **NovelTracker's current scale:**
 
@@ -16484,9 +16407,9 @@ User clicks "Create Novel" → waits 100ms → sees "Success!"
 **Current flow (synchronous):**
 
 ```javascript
-router.post('/novels', async (req, res) => {
+router.post("/novels", async (req, res) => {
   const novel = await createNovelInDB(data);
-  await sendEmail('admin@noveltracker.com', 'New novel created'); // 2 seconds!
+  await sendEmail("admin@noveltracker.com", "New novel created"); // 2 seconds!
   res.status(201).json(novel); // User waits 2 seconds
 });
 ```
@@ -16494,9 +16417,9 @@ router.post('/novels', async (req, res) => {
 **New flow (async with RabbitMQ):**
 
 ```javascript
-router.post('/novels', async (req, res) => {
+router.post("/novels", async (req, res) => {
   const novel = await createNovelInDB(data);
-  await queueEmail('admin@noveltracker.com', 'New novel created'); // <10ms
+  await queueEmail("admin@noveltracker.com", "New novel created"); // <10ms
   res.status(201).json(novel); // User waits 100ms, not 2 seconds!
 });
 
@@ -16507,6 +16430,7 @@ router.post('/novels', async (req, res) => {
 **Steps to implement:**
 
 1. **Install RabbitMQ:**
+
    ```bash
    docker run -d --name rabbitmq -p 5672:5672 rabbitmq:3-management
    npm install --workspace app/server amqplib
@@ -16536,7 +16460,7 @@ router.post('/novels', async (req, res) => {
 **Current flow:**
 
 ```javascript
-router.post('/novels', async (req, res) => {
+router.post("/novels", async (req, res) => {
   const novel = await createNovelInDB(data);
   res.status(201).json(novel);
   // No tracking at all
@@ -16546,17 +16470,17 @@ router.post('/novels', async (req, res) => {
 **New flow (Kafka events):**
 
 ```javascript
-router.post('/novels', async (req, res) => {
+router.post("/novels", async (req, res) => {
   const novel = await createNovelInDB(data);
-  
+
   // Publish event (non-blocking, <5ms)
-  await publishEvent('novel-events', {
-    type: 'novel.created',
+  await publishEvent("novel-events", {
+    type: "novel.created",
     novelId: novel.id,
     author: novel.author,
-    timestamp: new Date()
+    timestamp: new Date(),
   });
-  
+
   res.status(201).json(novel);
 });
 
@@ -16569,6 +16493,7 @@ router.post('/novels', async (req, res) => {
 **Steps to implement:**
 
 1. **Install Kafka:**
+
    ```bash
    # Docker Compose with Kafka + ZooKeeper (see Hands-On Task 2 above)
    docker-compose -f kafka/docker-compose.yml up -d
@@ -16603,7 +16528,7 @@ router.post('/novels', async (req, res) => {
 **Current flow (blocking):**
 
 ```javascript
-router.post('/upload', upload.single('cover'), async (req, res) => {
+router.post("/upload", upload.single("cover"), async (req, res) => {
   const resized = await sharp(req.file.buffer).resize(400, 600).toBuffer(); // 2 seconds
   const url = await uploadToS3(resized, key); // 1 second
   res.json({ url }); // User waits 3 seconds
@@ -16613,14 +16538,14 @@ router.post('/upload', upload.single('cover'), async (req, res) => {
 **New flow (async with RabbitMQ):**
 
 ```javascript
-router.post('/upload', upload.single('cover'), async (req, res) => {
+router.post("/upload", upload.single("cover"), async (req, res) => {
   // Save original to temp S3 location
   const tempUrl = await uploadToS3(req.file.buffer, `temp/${key}`); // 500ms
-  
+
   // Queue resize task
   await queueImageResize(tempUrl, key); // <10ms
-  
-  res.json({ status: 'processing', tempUrl }); // User waits 510ms
+
+  res.json({ status: "processing", tempUrl }); // User waits 510ms
   // Frontend polls /api/upload/status/:key to check if done
 });
 
@@ -16642,11 +16567,11 @@ router.post('/upload', upload.single('cover'), async (req, res) => {
 
 **Bottom Line for NovelTracker:**
 
-| Technology | Current need | Future need (at scale) |
-|---|---|---|
+| Technology   | Current need          | Future need (at scale)                                      |
+| ------------ | --------------------- | ----------------------------------------------------------- |
 | **RabbitMQ** | ❌ No background jobs | ✅ When you add emails, image processing, or PDF generation |
-| **Kafka** | ❌ No event tracking | ✅ When you need analytics, audit logs, or microservices |
-| **AWS S3** | ⚠️ Optional now | ✅ When users upload covers (better than local disk) |
+| **Kafka**    | ❌ No event tracking  | ✅ When you need analytics, audit logs, or microservices    |
+| **AWS S3**   | ⚠️ Optional now       | ✅ When users upload covers (better than local disk)        |
 
 **Learn these technologies** (that's why this phase exists), but **don't implement them in NovelTracker** unless you hit the scale/complexity where they're justified. Right now, your simple Express + PostgreSQL stack is the right tool for the job.
 
@@ -16691,16 +16616,16 @@ Email Service processes when ready
 
 #### Kafka vs RabbitMQ
 
-| Feature | **Kafka** | **RabbitMQ** |
-|---|---|---|
-| **Type** | Event streaming platform | Traditional message broker |
-| **Model** | Publish-subscribe (topics) | Queue + pub/sub (exchanges) |
-| **Persistence** | Messages stored on disk (days/weeks) | Messages deleted after consumption |
-| **Throughput** | Very high (millions/sec) | Moderate (thousands/sec) |
-| **Use case** | Event sourcing, log aggregation, analytics | Task queues, RPC, work distribution |
-| **Ordering** | Guaranteed per partition | Guaranteed per queue |
-| **Complexity** | Higher (needs ZooKeeper/KRaft) | Lower (simpler setup) |
-| **Best for** | Real-time data pipelines, event logs | Background jobs, microservice communication |
+| Feature         | **Kafka**                                  | **RabbitMQ**                                |
+| --------------- | ------------------------------------------ | ------------------------------------------- |
+| **Type**        | Event streaming platform                   | Traditional message broker                  |
+| **Model**       | Publish-subscribe (topics)                 | Queue + pub/sub (exchanges)                 |
+| **Persistence** | Messages stored on disk (days/weeks)       | Messages deleted after consumption          |
+| **Throughput**  | Very high (millions/sec)                   | Moderate (thousands/sec)                    |
+| **Use case**    | Event sourcing, log aggregation, analytics | Task queues, RPC, work distribution         |
+| **Ordering**    | Guaranteed per partition                   | Guaranteed per queue                        |
+| **Complexity**  | Higher (needs ZooKeeper/KRaft)             | Lower (simpler setup)                       |
+| **Best for**    | Real-time data pipelines, event logs       | Background jobs, microservice communication |
 
 **Simple rule:**
 
@@ -16725,19 +16650,19 @@ Topic: "click-stream"
 
 ```javascript
 producer.send({
-  topic: 'user-signups',
-  messages: [{ key: 'user123', value: JSON.stringify({ email: 'user@example.com' }) }]
+  topic: "user-signups",
+  messages: [{ key: "user123", value: JSON.stringify({ email: "user@example.com" }) }],
 });
 ```
 
 **3. Consumer** — application that reads messages from a topic.
 
 ```javascript
-consumer.subscribe({ topics: ['user-signups'] });
+consumer.subscribe({ topics: ["user-signups"] });
 consumer.run({
   eachMessage: async ({ topic, partition, message }) => {
-    console.log('New user:', message.value.toString());
-  }
+    console.log("New user:", message.value.toString());
+  },
 });
 ```
 
@@ -16806,19 +16731,24 @@ Queue: "email-tasks"
 **2. Producer** — application that sends messages to a queue.
 
 ```javascript
-channel.sendToQueue('email-tasks', Buffer.from(JSON.stringify({
-  to: 'user@example.com',
-  subject: 'Welcome!',
-  body: 'Thanks for signing up'
-})));
+channel.sendToQueue(
+  "email-tasks",
+  Buffer.from(
+    JSON.stringify({
+      to: "user@example.com",
+      subject: "Welcome!",
+      body: "Thanks for signing up",
+    }),
+  ),
+);
 ```
 
 **3. Consumer** — application that processes messages from a queue.
 
 ```javascript
-channel.consume('email-tasks', (msg) => {
+channel.consume("email-tasks", (msg) => {
   const task = JSON.parse(msg.content.toString());
-  console.log('Sending email to:', task.to);
+  console.log("Sending email to:", task.to);
   // Send email...
   channel.ack(msg); // Acknowledge: task done
 });
@@ -16917,12 +16847,12 @@ Valid for 1 hour, then expires.
 
 **5. Storage classes** — trade cost for access speed.
 
-| Class | Use case | Cost | Retrieval time |
-|---|---|---|---|
-| **S3 Standard** | Frequently accessed | $$$ | Instant |
-| **S3 Intelligent-Tiering** | Unknown access patterns | $$ | Instant |
-| **S3 Glacier** | Archival (backups) | $ | Hours |
-| **S3 Glacier Deep Archive** | Long-term archival | ¢ | 12 hours |
+| Class                       | Use case                | Cost | Retrieval time |
+| --------------------------- | ----------------------- | ---- | -------------- |
+| **S3 Standard**             | Frequently accessed     | $$$  | Instant        |
+| **S3 Intelligent-Tiering**  | Unknown access patterns | $$   | Instant        |
+| **S3 Glacier**              | Archival (backups)      | $    | Hours          |
+| **S3 Glacier Deep Archive** | Long-term archival      | ¢    | 12 hours       |
 
 **Common use cases:**
 
@@ -16985,10 +16915,10 @@ npm install --workspace app/server amqplib
 Create: `app/server/src/queue/producer.js`
 
 ```javascript
-import amqp from 'amqplib';
+import amqp from "amqplib";
 
-const RABBITMQ_URL = process.env.RABBITMQ_URL || 'amqp://localhost';
-const QUEUE_NAME = 'email-tasks';
+const RABBITMQ_URL = process.env.RABBITMQ_URL || "amqp://localhost";
+const QUEUE_NAME = "email-tasks";
 
 export async function queueEmail(to, subject, body) {
   const connection = await amqp.connect(RABBITMQ_URL);
@@ -17000,7 +16930,7 @@ export async function queueEmail(to, subject, body) {
   const message = JSON.stringify({ to, subject, body, timestamp: new Date() });
 
   channel.sendToQueue(QUEUE_NAME, Buffer.from(message), {
-    persistent: true // Survive broker restart
+    persistent: true, // Survive broker restart
   });
 
   console.log(`[Producer] Queued email to ${to}`);
@@ -17016,10 +16946,10 @@ export async function queueEmail(to, subject, body) {
 Create: `app/server/src/queue/consumer.js`
 
 ```javascript
-import amqp from 'amqplib';
+import amqp from "amqplib";
 
-const RABBITMQ_URL = process.env.RABBITMQ_URL || 'amqp://localhost';
-const QUEUE_NAME = 'email-tasks';
+const RABBITMQ_URL = process.env.RABBITMQ_URL || "amqp://localhost";
+const QUEUE_NAME = "email-tasks";
 
 async function startWorker() {
   const connection = await amqp.connect(RABBITMQ_URL);
@@ -17028,7 +16958,7 @@ async function startWorker() {
   await channel.assertQueue(QUEUE_NAME, { durable: true });
   channel.prefetch(1); // Process one at a time
 
-  console.log('[Consumer] Waiting for email tasks...');
+  console.log("[Consumer] Waiting for email tasks...");
 
   channel.consume(QUEUE_NAME, (msg) => {
     const task = JSON.parse(msg.content.toString());
@@ -17051,18 +16981,14 @@ startWorker().catch(console.error);
 Modify: `app/server/src/routes/novels.js`
 
 ```javascript
-import { queueEmail } from '../queue/producer.js';
+import { queueEmail } from "../queue/producer.js";
 
 // After creating a novel:
-router.post('/novels', async (req, res) => {
+router.post("/novels", async (req, res) => {
   // ... existing code ...
 
   // Queue email notification (non-blocking!)
-  await queueEmail(
-    'admin@noveltracker.com',
-    'New Novel Added',
-    `A new novel was added: ${novel.polish_title} by ${novel.author}`
-  );
+  await queueEmail("admin@noveltracker.com", "New Novel Added", `A new novel was added: ${novel.polish_title} by ${novel.author}`);
 
   res.status(201).json(novel);
 });
@@ -17129,11 +17055,11 @@ npm install --workspace app/server kafkajs
 Create: `app/server/src/kafka/producer.js`
 
 ```javascript
-import { Kafka } from 'kafkajs';
+import { Kafka } from "kafkajs";
 
 const kafka = new Kafka({
-  clientId: 'noveltracker',
-  brokers: [process.env.KAFKA_BROKERS || 'localhost:9092']
+  clientId: "noveltracker",
+  brokers: [process.env.KAFKA_BROKERS || "localhost:9092"],
 });
 
 const producer = kafka.producer();
@@ -17143,18 +17069,20 @@ await producer.connect();
 export async function publishEvent(topic, event) {
   await producer.send({
     topic,
-    messages: [{
-      key: event.id,
-      value: JSON.stringify(event),
-      timestamp: Date.now().toString()
-    }]
+    messages: [
+      {
+        key: event.id,
+        value: JSON.stringify(event),
+        timestamp: Date.now().toString(),
+      },
+    ],
   });
 
   console.log(`[Kafka] Published to ${topic}:`, event.type);
 }
 
 // Graceful shutdown
-process.on('SIGINT', async () => {
+process.on("SIGINT", async () => {
   await producer.disconnect();
 });
 ```
@@ -17166,29 +17094,29 @@ process.on('SIGINT', async () => {
 Create: `app/server/src/kafka/analytics-consumer.js`
 
 ```javascript
-import { Kafka } from 'kafkajs';
+import { Kafka } from "kafkajs";
 
 const kafka = new Kafka({
-  clientId: 'noveltracker-analytics',
-  brokers: ['localhost:9092']
+  clientId: "noveltracker-analytics",
+  brokers: ["localhost:9092"],
 });
 
-const consumer = kafka.consumer({ groupId: 'analytics-group' });
+const consumer = kafka.consumer({ groupId: "analytics-group" });
 
 await consumer.connect();
-await consumer.subscribe({ topic: 'novel-events', fromBeginning: true });
+await consumer.subscribe({ topic: "novel-events", fromBeginning: true });
 
-console.log('[Analytics] Listening for novel events...');
+console.log("[Analytics] Listening for novel events...");
 
 await consumer.run({
   eachMessage: async ({ topic, partition, message }) => {
     const event = JSON.parse(message.value.toString());
 
-    if (event.type === 'novel.created') {
+    if (event.type === "novel.created") {
       console.log(`[Analytics] Track: Novel created by ${event.data.author}`);
       // Send to analytics service (Google Analytics, Mixpanel, etc.)
     }
-  }
+  },
 });
 ```
 
@@ -17197,29 +17125,29 @@ await consumer.run({
 Create: `app/server/src/kafka/notification-consumer.js`
 
 ```javascript
-import { Kafka } from 'kafkajs';
+import { Kafka } from "kafkajs";
 
 const kafka = new Kafka({
-  clientId: 'noveltracker-notifications',
-  brokers: ['localhost:9092']
+  clientId: "noveltracker-notifications",
+  brokers: ["localhost:9092"],
 });
 
-const consumer = kafka.consumer({ groupId: 'notifications-group' });
+const consumer = kafka.consumer({ groupId: "notifications-group" });
 
 await consumer.connect();
-await consumer.subscribe({ topic: 'novel-events', fromBeginning: true });
+await consumer.subscribe({ topic: "novel-events", fromBeginning: true });
 
-console.log('[Notifications] Listening for novel events...');
+console.log("[Notifications] Listening for novel events...");
 
 await consumer.run({
   eachMessage: async ({ topic, partition, message }) => {
     const event = JSON.parse(message.value.toString());
 
-    if (event.type === 'novel.created') {
+    if (event.type === "novel.created") {
       console.log(`[Notifications] Send email: New novel "${event.data.polishTitle}"`);
       // Send notification...
     }
-  }
+  },
 });
 ```
 
@@ -17228,23 +17156,23 @@ await consumer.run({
 Modify: `app/server/src/routes/novels.js`
 
 ```javascript
-import { publishEvent } from '../kafka/producer.js';
+import { publishEvent } from "../kafka/producer.js";
 
-router.post('/novels', async (req, res) => {
+router.post("/novels", async (req, res) => {
   // ... create novel ...
 
   // Publish event (non-blocking!)
-  await publishEvent('novel-events', {
-    type: 'novel.created',
+  await publishEvent("novel-events", {
+    type: "novel.created",
     id: novel.id,
     data: {
       id: novel.id,
       author: novel.author,
       polishTitle: novel.polish_title,
       yearPublished: novel.year_published,
-      genres: genres
+      genres: genres,
     },
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
   });
 
   res.status(201).json(novel);
@@ -17309,11 +17237,11 @@ npm install --workspace app/server @aws-sdk/client-s3 @aws-sdk/s3-request-presig
 Create: `app/server/src/services/s3.js`
 
 ```javascript
-import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
-const BUCKET_NAME = process.env.S3_BUCKET || 'noveltracker-covers-YOUR-NAME';
-const REGION = process.env.AWS_REGION || 'us-east-1';
+const BUCKET_NAME = process.env.S3_BUCKET || "noveltracker-covers-YOUR-NAME";
+const REGION = process.env.AWS_REGION || "us-east-1";
 
 const s3Client = new S3Client({ region: REGION });
 
@@ -17326,8 +17254,8 @@ export async function uploadToS3(file, key) {
     ContentType: file.mimetype,
     // Optional: set metadata
     Metadata: {
-      originalName: file.originalname
-    }
+      originalName: file.originalname,
+    },
   });
 
   await s3Client.send(command);
@@ -17340,7 +17268,7 @@ export async function uploadToS3(file, key) {
 export async function deleteFromS3(key) {
   const command = new DeleteObjectCommand({
     Bucket: BUCKET_NAME,
-    Key: key
+    Key: key,
   });
 
   await s3Client.send(command);
@@ -17350,7 +17278,7 @@ export async function deleteFromS3(key) {
 export async function getPresignedDownloadUrl(key, expiresIn = 3600) {
   const command = new GetObjectCommand({
     Bucket: BUCKET_NAME,
-    Key: key
+    Key: key,
   });
 
   return await getSignedUrl(s3Client, command, { expiresIn });
@@ -17362,9 +17290,9 @@ export async function getPresignedDownloadUrl(key, expiresIn = 3600) {
 Create: `app/server/src/routes/upload.js`
 
 ```javascript
-import express from 'express';
-import multer from 'multer';
-import { uploadToS3, deleteFromS3 } from '../services/s3.js';
+import express from "express";
+import multer from "multer";
+import { uploadToS3, deleteFromS3 } from "../services/s3.js";
 
 const router = express.Router();
 
@@ -17374,23 +17302,23 @@ const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max
   fileFilter: (req, file, cb) => {
     // Only images
-    if (file.mimetype.startsWith('image/')) {
+    if (file.mimetype.startsWith("image/")) {
       cb(null, true);
     } else {
-      cb(new Error('Only images allowed'), false);
+      cb(new Error("Only images allowed"), false);
     }
-  }
+  },
 });
 
 // POST /api/upload — Upload a novel cover
-router.post('/upload', upload.single('cover'), async (req, res) => {
+router.post("/upload", upload.single("cover"), async (req, res) => {
   try {
     if (!req.file) {
-      return res.status(400).json({ error: 'No file uploaded' });
+      return res.status(400).json({ error: "No file uploaded" });
     }
 
     // Generate unique key
-    const fileExt = req.file.originalname.split('.').pop();
+    const fileExt = req.file.originalname.split(".").pop();
     const key = `covers/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
     // Upload to S3
@@ -17398,19 +17326,19 @@ router.post('/upload', upload.single('cover'), async (req, res) => {
 
     res.json({ url, key });
   } catch (err) {
-    console.error('Upload error:', err);
-    res.status(500).json({ error: 'Upload failed' });
+    console.error("Upload error:", err);
+    res.status(500).json({ error: "Upload failed" });
   }
 });
 
 // DELETE /api/upload/:key — Delete a cover
-router.delete('/upload/:key(*)', async (req, res) => {
+router.delete("/upload/:key(*)", async (req, res) => {
   try {
     await deleteFromS3(req.params.key);
-    res.json({ message: 'Deleted' });
+    res.json({ message: "Deleted" });
   } catch (err) {
-    console.error('Delete error:', err);
-    res.status(500).json({ error: 'Delete failed' });
+    console.error("Delete error:", err);
+    res.status(500).json({ error: "Delete failed" });
   }
 });
 
@@ -17422,9 +17350,9 @@ export default router;
 Modify: `app/server/src/index.js`
 
 ```javascript
-import uploadRouter from './routes/upload.js';
+import uploadRouter from "./routes/upload.js";
 
-app.use('/api', uploadRouter);
+app.use("/api", uploadRouter);
 ```
 
 #### Step 6: Update Frontend
@@ -17433,7 +17361,7 @@ Modify: `app/client/src/components/NovelForm.jsx`
 
 ```jsx
 // Add to state
-const [coverUrl, setCoverUrl] = useState('');
+const [coverUrl, setCoverUrl] = useState("");
 const [uploading, setUploading] = useState(false);
 
 // Add file input handler
@@ -17445,21 +17373,21 @@ const handleFileUpload = async (e) => {
 
   try {
     const formData = new FormData();
-    formData.append('cover', file);
+    formData.append("cover", file);
 
-    const response = await fetch('http://localhost:3000/api/upload', {
-      method: 'POST',
-      body: formData
+    const response = await fetch("http://localhost:3000/api/upload", {
+      method: "POST",
+      body: formData,
     });
 
-    if (!response.ok) throw new Error('Upload failed');
+    if (!response.ok) throw new Error("Upload failed");
 
     const { url } = await response.json();
     setCoverUrl(url);
-    setFormData(prev => ({ ...prev, pictureUrl: url }));
+    setFormData((prev) => ({ ...prev, pictureUrl: url }));
   } catch (err) {
     console.error(err);
-    alert('Upload failed');
+    alert("Upload failed");
   } finally {
     setUploading(false);
   }
@@ -17468,16 +17396,10 @@ const handleFileUpload = async (e) => {
 // Add to form JSX
 <div className="form-group">
   <label htmlFor="cover">Cover Image (optional)</label>
-  <input
-    type="file"
-    id="cover"
-    accept="image/*"
-    onChange={handleFileUpload}
-    disabled={uploading}
-  />
+  <input type="file" id="cover" accept="image/*" onChange={handleFileUpload} disabled={uploading} />
   {uploading && <p>Uploading...</p>}
-  {coverUrl && <img src={coverUrl} alt="Preview" style={{ maxWidth: '200px', marginTop: '10px' }} />}
-</div>
+  {coverUrl && <img src={coverUrl} alt="Preview" style={{ maxWidth: "200px", marginTop: "10px" }} />}
+</div>;
 ```
 
 #### Step 7: Test
@@ -17545,7 +17467,6 @@ npm run dev:client
 
 ---
 
-
 ## Phase 16C: NoSQL Databases — When and Why
 
 ---
@@ -17579,33 +17500,35 @@ Flexible schema: documents can have different fields
 
 ### Four Types of NoSQL Databases
 
-| Type | Example | Best For | Data Model |
-|---|---|---|---|
-| **Document** | MongoDB, Couchbase | Flexible objects, JSON-like data | `{name: "John", age: 30}` |
-| **Key-Value** | Redis, DynamoDB | Caching, sessions, simple lookups | `user:123 → {data}` |
-| **Column-Family** | Cassandra, HBase | Time-series, analytics, big data | Wide tables, billions of rows |
-| **Graph** | Neo4j, ArangoDB | Social networks, recommendations | Nodes + relationships |
+| Type              | Example            | Best For                          | Data Model                    |
+| ----------------- | ------------------ | --------------------------------- | ----------------------------- |
+| **Document**      | MongoDB, Couchbase | Flexible objects, JSON-like data  | `{name: "John", age: 30}`     |
+| **Key-Value**     | Redis, DynamoDB    | Caching, sessions, simple lookups | `user:123 → {data}`           |
+| **Column-Family** | Cassandra, HBase   | Time-series, analytics, big data  | Wide tables, billions of rows |
+| **Graph**         | Neo4j, ArangoDB    | Social networks, recommendations  | Nodes + relationships         |
 
 ### SQL vs NoSQL: When to Use Each
 
-| Criteria | **SQL (PostgreSQL)** | **NoSQL (MongoDB)** |
-|---|---|---|
-| **Data structure** | Structured, fixed schema | Unstructured, flexible schema |
-| **Relationships** | Complex joins (users ↔ orders ↔ products) | Simple or no joins |
-| **Transactions** | ACID (strong consistency) | BASE (eventual consistency) |
-| **Scaling** | Vertical (bigger server) | Horizontal (more servers) |
-| **Query language** | SQL (standardized) | Custom APIs (each DB differs) |
-| **Use case** | Banking, e-commerce, admin panels | Social media, IoT, real-time analytics |
+| Criteria           | **SQL (PostgreSQL)**                      | **NoSQL (MongoDB)**                    |
+| ------------------ | ----------------------------------------- | -------------------------------------- |
+| **Data structure** | Structured, fixed schema                  | Unstructured, flexible schema          |
+| **Relationships**  | Complex joins (users ↔ orders ↔ products) | Simple or no joins                     |
+| **Transactions**   | ACID (strong consistency)                 | BASE (eventual consistency)            |
+| **Scaling**        | Vertical (bigger server)                  | Horizontal (more servers)              |
+| **Query language** | SQL (standardized)                        | Custom APIs (each DB differs)          |
+| **Use case**       | Banking, e-commerce, admin panels         | Social media, IoT, real-time analytics |
 
 **ACID vs BASE:**
 
 **ACID** (SQL):
+
 - **A**tomic: all-or-nothing
 - **C**onsistent: rules always enforced
 - **I**solated: transactions don't interfere
 - **D**urable: committed data never lost
 
 **BASE** (NoSQL):
+
 - **B**asically **A**vailable: system always responds
 - **S**oft state: may be inconsistent temporarily
 - **E**ventual consistency: becomes consistent eventually
@@ -17675,7 +17598,7 @@ CREATE TABLE comments (id, post_id, user, text, date);
 db.posts.insertOne({
   title: "My Post",
   author: { name: "John" },
-  tags: ["tech"]
+  tags: ["tech"],
 });
 
 // Find
@@ -17684,7 +17607,7 @@ db.posts.find({ tags: "tech" });
 // Update
 db.posts.updateOne(
   { _id: ObjectId("...") },
-  { $inc: { views: 1 } }  // Increment views
+  { $inc: { views: 1 } }, // Increment views
 );
 
 // Delete
@@ -17783,20 +17706,24 @@ import { DynamoDBClient, PutItemCommand, GetItemCommand } from "@aws-sdk/client-
 const client = new DynamoDBClient({ region: "us-east-1" });
 
 // Put item
-await client.send(new PutItemCommand({
-  TableName: "Users",
-  Item: {
-    user_id: { S: "u001" },
-    name: { S: "John Doe" },
-    email: { S: "john@example.com" }
-  }
-}));
+await client.send(
+  new PutItemCommand({
+    TableName: "Users",
+    Item: {
+      user_id: { S: "u001" },
+      name: { S: "John Doe" },
+      email: { S: "john@example.com" },
+    },
+  }),
+);
 
 // Get item
-const result = await client.send(new GetItemCommand({
-  TableName: "Users",
-  Key: { user_id: { S: "u001" } }
-}));
+const result = await client.send(
+  new GetItemCommand({
+    TableName: "Users",
+    Key: { user_id: { S: "u001" } },
+  }),
+);
 ```
 
 **DynamoDB pricing:**
@@ -17844,22 +17771,22 @@ Yes, like this:
 
 **Why PostgreSQL is BETTER for NovelTracker:**
 
-| Requirement | PostgreSQL | MongoDB |
-|---|---|---|
-| **Fixed schema** | ✅ Enforces rules | ⚠️ No enforcement |
-| **Genres relationship** | ✅ Foreign keys | ⚠️ Duplicated data |
-| **Search by author** | ✅ Fast index | ✅ Index (same) |
-| **Data integrity** | ✅ ACID transactions | ⚠️ Eventual consistency |
-| **Query complexity** | ✅ SQL is powerful | ⚠️ Limited queries |
+| Requirement             | PostgreSQL           | MongoDB                 |
+| ----------------------- | -------------------- | ----------------------- |
+| **Fixed schema**        | ✅ Enforces rules    | ⚠️ No enforcement       |
+| **Genres relationship** | ✅ Foreign keys      | ⚠️ Duplicated data      |
+| **Search by author**    | ✅ Fast index        | ✅ Index (same)         |
+| **Data integrity**      | ✅ ACID transactions | ⚠️ Eventual consistency |
+| **Query complexity**    | ✅ SQL is powerful   | ⚠️ Limited queries      |
 
 **When you WOULD use NoSQL for a novel app:**
 
-| Feature | Why NoSQL |
-|---|---|
-| **User reading history** | Cassandra: millions of "user X read page Y at time Z" events per day |
-| **Social features** | Neo4j: "users who liked Solaris also liked Dune" (graph recommendations) |
-| **User sessions** | Redis: fast session storage with TTL (expires after 30 min) |
-| **Full-text search** | Elasticsearch: "find novels mentioning 'space exploration'" |
+| Feature                  | Why NoSQL                                                                |
+| ------------------------ | ------------------------------------------------------------------------ |
+| **User reading history** | Cassandra: millions of "user X read page Y at time Z" events per day     |
+| **Social features**      | Neo4j: "users who liked Solaris also liked Dune" (graph recommendations) |
+| **User sessions**        | Redis: fast session storage with TTL (expires after 30 min)              |
+| **Full-text search**     | Elasticsearch: "find novels mentioning 'space exploration'"              |
 
 ### Hands-On Task: MongoDB Basics (Optional)
 
@@ -17939,16 +17866,10 @@ db.novels.countDocuments();
 
 ```javascript
 // Add a field (flexible schema!)
-db.novels.updateOne(
-  { author: "Stanisław Lem" },
-  { $set: { pages: 204 } }
-);
+db.novels.updateOne({ author: "Stanisław Lem" }, { $set: { pages: 204 } });
 
 // Add to array
-db.novels.updateOne(
-  { author: "Stanisław Lem" },
-  { $push: { genres: "Psychological" } }
-);
+db.novels.updateOne({ author: "Stanisław Lem" }, { $push: { genres: "Psychological" } });
 ```
 
 **Step 6: Delete**
@@ -17979,18 +17900,18 @@ db.novels.find({ author: "Stanisław Lem" });
 
 ### When to Use Each Database
 
-| Use Case | Recommended Database | Why |
-|---|---|---|
-| **E-commerce (orders, inventory)** | PostgreSQL | Strong consistency, complex joins |
-| **Social media (posts, comments)** | MongoDB | Flexible schema, nested data |
-| **Banking/Finance** | PostgreSQL | ACID transactions, money requires consistency |
-| **IoT sensor data (millions/sec)** | Cassandra | Write-heavy, time-series, horizontal scaling |
-| **Real-time analytics** | ClickHouse, Cassandra | Optimized for aggregations on huge data |
-| **Session storage** | Redis | In-memory, TTL, extremely fast |
-| **Content management** | MongoDB or PostgreSQL | Either works; choose based on schema stability |
-| **Recommendation engine** | Neo4j (graph) | Relationships are first-class |
-| **Full-text search** | Elasticsearch | Specialized for searching text |
-| **Simple CRUD app (like NovelTracker)** | PostgreSQL | Proven, reliable, full SQL support |
+| Use Case                                | Recommended Database  | Why                                            |
+| --------------------------------------- | --------------------- | ---------------------------------------------- |
+| **E-commerce (orders, inventory)**      | PostgreSQL            | Strong consistency, complex joins              |
+| **Social media (posts, comments)**      | MongoDB               | Flexible schema, nested data                   |
+| **Banking/Finance**                     | PostgreSQL            | ACID transactions, money requires consistency  |
+| **IoT sensor data (millions/sec)**      | Cassandra             | Write-heavy, time-series, horizontal scaling   |
+| **Real-time analytics**                 | ClickHouse, Cassandra | Optimized for aggregations on huge data        |
+| **Session storage**                     | Redis                 | In-memory, TTL, extremely fast                 |
+| **Content management**                  | MongoDB or PostgreSQL | Either works; choose based on schema stability |
+| **Recommendation engine**               | Neo4j (graph)         | Relationships are first-class                  |
+| **Full-text search**                    | Elasticsearch         | Specialized for searching text                 |
+| **Simple CRUD app (like NovelTracker)** | PostgreSQL            | Proven, reliable, full SQL support             |
 
 ### Self-Check Questions
 
@@ -18024,7 +17945,6 @@ db.novels.find({ author: "Stanisław Lem" });
 
 ---
 
-
 ### Secrets Management — Never Commit Secrets
 
 #### What are Secrets?
@@ -18042,8 +17962,8 @@ db.novels.find({ author: "Stanisław Lem" });
 
 ```javascript
 // BAD! Secret committed to Git
-const dbUrl = 'postgresql://admin:password123@db:5432/noveltracker';
-const jwtSecret = 'super-secret-key';
+const dbUrl = "postgresql://admin:password123@db:5432/noveltracker";
+const jwtSecret = "super-secret-key";
 ```
 
 **✅ Always do this:**
@@ -18056,13 +17976,13 @@ const jwtSecret = process.env.JWT_SECRET;
 
 #### Secrets Management Tools
 
-| Tool | Best For | Features |
-|---|---|---|
-| **AWS Secrets Manager** | AWS projects | Auto-rotation, AWS integration |
-| **HashiCorp Vault** | Multi-cloud, enterprise | Dynamic secrets, encryption as a service |
-| **Kubernetes Secrets** | Kubernetes | Native k8s, base64 encoded |
-| **GitHub Secrets** | GitHub Actions CI/CD | Encrypted, per-repo or org |
-| **Doppler** | Teams, multiple envs | Easy UI, sync to deployments |
+| Tool                    | Best For                | Features                                 |
+| ----------------------- | ----------------------- | ---------------------------------------- |
+| **AWS Secrets Manager** | AWS projects            | Auto-rotation, AWS integration           |
+| **HashiCorp Vault**     | Multi-cloud, enterprise | Dynamic secrets, encryption as a service |
+| **Kubernetes Secrets**  | Kubernetes              | Native k8s, base64 encoded               |
+| **GitHub Secrets**      | GitHub Actions CI/CD    | Encrypted, per-repo or org               |
+| **Doppler**             | Teams, multiple envs    | Easy UI, sync to deployments             |
 
 #### AWS Secrets Manager
 
@@ -18143,11 +18063,11 @@ vault kv get -field=password secret/noveltracker/db
 **Use in Node.js:**
 
 ```javascript
-import vault from 'node-vault';
+import vault from "node-vault";
 
 const client = vault({
-  endpoint: 'http://127.0.0.1:8200',
-  token: process.env.VAULT_TOKEN
+  endpoint: "http://127.0.0.1:8200",
+  token: process.env.VAULT_TOKEN,
 });
 
 async function getSecret(path) {
@@ -18156,7 +18076,7 @@ async function getSecret(path) {
 }
 
 // Use
-const secrets = await getSecret('secret/noveltracker/db');
+const secrets = await getSecret("secret/noveltracker/db");
 console.log(secrets.password);
 ```
 
@@ -18184,21 +18104,21 @@ metadata:
   name: noveltracker-server
 spec:
   containers:
-  - name: server
-    image: noveltracker/server:latest
-    env:
-      # Inject as environment variable
-      - name: DB_PASSWORD
-        valueFrom:
-          secretKeyRef:
-            name: db-credentials
-            key: password
-      
-      - name: JWT_SECRET
-        valueFrom:
-          secretKeyRef:
-            name: api-keys
-            key: jwt-secret
+    - name: server
+      image: noveltracker/server:latest
+      env:
+        # Inject as environment variable
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: password
+
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: api-keys
+              key: jwt-secret
 ```
 
 **Or mount as file:**
@@ -18206,15 +18126,15 @@ spec:
 ```yaml
 spec:
   containers:
-  - name: server
-    volumeMounts:
-    - name: secrets
-      mountPath: "/etc/secrets"
-      readOnly: true
+    - name: server
+      volumeMounts:
+        - name: secrets
+          mountPath: "/etc/secrets"
+          readOnly: true
   volumes:
-  - name: secrets
-    secret:
-      secretName: db-credentials
+    - name: secrets
+      secret:
+        secretName: db-credentials
 
 # Access in code:
 # const password = fs.readFileSync('/etc/secrets/password', 'utf8');
@@ -18256,8 +18176,8 @@ aws secretsmanager rotate-secret \
 ```javascript
 // ❌ BAD (hardcoded keys)
 AWS.config.update({
-  accessKeyId: 'AKIAIOSFODNN7EXAMPLE',
-  secretAccessKey: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY'
+  accessKeyId: "AKIAIOSFODNN7EXAMPLE",
+  secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
 });
 
 // ✅ GOOD (IAM role)
@@ -18282,7 +18202,6 @@ aws cloudtrail lookup-events \
 ```
 
 ---
-
 
 ### Core Concepts
 
