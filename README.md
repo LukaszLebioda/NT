@@ -81,7 +81,8 @@ installs `app/server`, `app/client`, and `app/tests` together (one shared
 `node_modules/` and lockfile), and the commands below are root shortcuts into
 those packages (`npm --workspace <path> run <script>`).
 
-From the repository root: `npm install` → `cp .env.example .env` →
+From the repository root: `npm install` →
+`cp app/server/.env.example app/server/.env` →
 `npm run migrate` → `npm run dev:server` (:3000) + `npm run dev:client` (:5173);
 `npm run test:api` (Newman) and `npm run test:e2e` (Playwright);
 `docker compose -f app/docker/docker-compose.yml up --build`.

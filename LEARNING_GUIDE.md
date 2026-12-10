@@ -1,154 +1,30 @@
+# What has been done so far...
+
+## Installation of dependencies
+
 ```bash
+npm install # installs dependencies from all workspaces
+```
+
+## Setup of PostgreSQL
+
+```bash
+brew install postgresql@15
 brew services start postgresql@16
 brew services stop postgresql@16
-
-npm run dev:server # Terminal 1 (port 3000)
-npm run dev:client # Terminal 2 (port 5173)
-
-curl http://localhost:3000/health # server
-curl http://localhost:5173 # client
-
-tree -L 3 -I node_modules # brew install tree
+brew services list # should show postgresql@16 started
+createdb noveltracker_dev # Create a database for NovelTracker
+psql noveltracker_dev # Test connection -> noveltracker_dev=#, \q to quit
 ```
 
----
+## Setup .env
 
-## Phase 1: Local Development Environment
-
-#### What are Ports?
-
-A **port** is like a numbered door on your computer where a service listens for connections.
-
-**Common ports:**
-
-- **80** — HTTP (web servers)
-- **443** — HTTPS (secure web servers)
-- **5432** — PostgreSQL default
-- **3000** — Common for Node.js apps
-- **5173** — Vite (React development server)
-
-**Why multiple ports?**
-You can run multiple services on one computer. Each needs its own port so traffic goes to the right service.
-
-The same idea reappears later as **port mapping** (Docker, Phase 6) and
-**port-forwarding** (Kubernetes, Phase 11 — see the **k9s** section to view and
-forward cluster ports).
-
-#### What is PostgreSQL?
-
-**PostgreSQL** (often called "Postgres") is a **relational database**.
-
-**Relational means:**
-
-- Data is organized in **tables** (like Excel sheets)
-- Each table has **columns** (fields) and **rows** (records)
-- Tables can relate to each other (hence "relational")
-
-**Example tables for NovelTracker:**
-
-**novels table:**
-| id | author | polish_title | year_published |
-|-----|--------|--------------|----------------|
-| 123 | Stanisław Lem | Solaris | 1961 |
-| 456 | Olga Tokarczuk | Prowadź swój pług... | 2009 |
-
-**novel_genres table:**
-| novel_id | genre |
-|----------|-------|
-| 123 | Science Fiction |
-| 456 | Historical |
-| 456 | Literary |
-
-**Why two tables?**
-One novel can have multiple genres. This design avoids duplication.
-
-#### What are Database Migrations?
-
-A **migration** is a versioned change to your database schema (structure).
-
-**Example migration** (001_create_novels.sql):
-
-```sql
-CREATE TABLE novels (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    author VARCHAR(255) NOT NULL,
-    polish_title VARCHAR(500) NOT NULL,
-    original_title VARCHAR(500) NOT NULL,
-    year_published INTEGER NOT NULL,
-    picture_url VARCHAR(1000),
-    description TEXT,
-    is_favourite BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-```
-
-**Why use migrations?**
-
-- Track database changes over time (like git for your schema)
-- Apply changes to all environments consistently
-- Can roll back if something goes wrong
-
-### Hands-On Task: Get NovelTracker Running Locally
-
-#### Step 1: Install Dependencies
-
-```bash
-# Navigate to your project
-cd /path/to/NovelTracker
-
-# Install all npm packages (this will take a few minutes)
-npm install
-
-# This creates node_modules/ folder with hundreds of libraries
-# The workspace installs app/server, app/client, and app/tests together
-```
-
-**What's happening:**
-
-- npm reads package.json from root, app/server/, app/client/, app/tests/
-- Downloads all dependencies
-- Creates one shared node_modules/ folder (workspace feature)
-
-#### Step 2: Install and Configure PostgreSQL
-
-```bash
-# Install PostgreSQL (macOS)
-brew install postgresql@15
-
-# Start PostgreSQL as a background service
-brew services start postgresql@15
-
-# Check it's running
-brew services list
-# Should show: postgresql@15  started
-
-# Create a database for NovelTracker
-createdb noveltracker_dev
-
-# Test connection
-psql noveltracker_dev
-# You should see a prompt: noveltracker_dev=#
-# Type \q to quit
-```
-
-#### Step 3: Configure Environment Variables
-
-```bash
-# Copy the example file (note: it's in app/server/)
-cp app/server/.env.example app/server/.env
-
-# Open app/server/.env in your text editor
-# Update these values:
-DATABASE_URL=postgresql://YOUR_USERNAME@localhost:5432/noveltracker_dev
+DATABASE_URL=postgres://llebioda@localhost:5432/noveltracker
 PORT=3000
-NODE_ENV=development
+VITE_PORT=5173
+VITE_API_URL=http://localhost:3000
 
-# To find your PostgreSQL username:
-whoami
-# Use that as YOUR_USERNAME
-```
-
-#### Step 4: Run Database Migrations
+## Run database migrations
 
 ```bash
 # This creates the tables in PostgreSQL
@@ -159,6 +35,16 @@ psql noveltracker_dev
 \dt
 # Should show: novels, novel_genres, etc.
 \q
+```
+
+## Running the app
+
+```bash
+npm run dev:server # Terminal 1 (port 3000 for express.js)
+npm run dev:client # Terminal 2 (port 5173 for Vite)
+curl http://localhost:3000/health # server
+curl http://localhost:5173 # client
+tree -L 3 -I node_modules # brew install tree
 ```
 
 #### Step 5: Start the Backend Server
@@ -10529,24 +10415,24 @@ k9s --readonly
 
 **Core navigation (press `?` inside k9s for the full list):**
 
-| Key | Action |
-|---|---|
+| Key                                   | Action                                                             |
+| ------------------------------------- | ------------------------------------------------------------------ |
 | `:pods` `:deploy` `:svc` `:ns` `:ctx` | Jump to a view (pods, deployments, services, namespaces, contexts) |
-| `j` / `k` (or arrows) | Move up/down the list |
-| `/pattern` | Filter the current list |
-| `d` | Describe the resource (like `kubectl describe`) |
-| `l` | Show logs (streaming) |
-| `s` | Open a shell in the container (`kubectl exec`) |
-| `e` | Edit the live manifest |
-| `y` | View YAML |
-| `Ctrl-d` | Delete the resource (careful!) |
-| `:q` | Quit |
+| `j` / `k` (or arrows)                 | Move up/down the list                                              |
+| `/pattern`                            | Filter the current list                                            |
+| `d`                                   | Describe the resource (like `kubectl describe`)                    |
+| `l`                                   | Show logs (streaming)                                              |
+| `s`                                   | Open a shell in the container (`kubectl exec`)                     |
+| `e`                                   | Edit the live manifest                                             |
+| `y`                                   | View YAML                                                          |
+| `Ctrl-d`                              | Delete the resource (careful!)                                     |
+| `:q`                                  | Quit                                                               |
 
 **Ports: view and change**
 
 Kubernetes ports are declared in the manifest — a Service's `port` (what clients
 call), `targetPort` (the container port), and `nodePort`; a Pod's `containerPort`.
-To actually *change* one you edit the YAML and re-apply:
+To actually _change_ one you edit the YAML and re-apply:
 
 ```bash
 # Change the Service port/targetPort, save, and it re-applies
@@ -10589,7 +10475,7 @@ curl http://localhost:3000/health
 **Tips:** k9s is a client only — it changes nothing until you press a key that
 writes, and `--readonly` disables those keys entirely. Customize it with skins,
 `:alias`, and plugins (see the k9s docs). It is optional: `kubectl` still does
-everything; k9s just makes it faster to *see* and *reach* what is running.
+everything; k9s just makes it faster to _see_ and _reach_ what is running.
 
 ### Hands-On Task: Run NovelTracker on Kubernetes (Minikube)
 
