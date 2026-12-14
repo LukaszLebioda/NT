@@ -8399,6 +8399,24 @@ How long DNS records are cached.
 3. Let's Encrypt issues a certificate (valid 90 days)
 4. Certbot auto-renews every 60 days
 
+#### What Is a Proxy?
+
+A **proxy** is a middleman. It receives a request, sends it on, and passes the
+response back. A **forward proxy** and a **reverse proxy** do this for different sides:
+
+| Type | Who sets it up? | Example |
+| --- | --- | --- |
+| **Forward proxy** (often just called a proxy) | The caller or their organization | A school routes students' web requests through a proxy that can block certain sites before contacting them. |
+| **Reverse proxy** | The people running the website or app | A website receives requests at one address and forwards API requests to its backend server. |
+
+**NovelTracker example:** Your browser asks Vite for `/api/novels` on port `5173`.
+Vite forwards that request to Express on port `3000` and passes the response
+back. Vite is acting as a **reverse proxy** for those API requests. The browser
+only needs to know the Vite address.
+
+**Rule of thumb:** A forward proxy sends requests on behalf of the **caller**;
+a reverse proxy receives requests on behalf of the **server**.
+
 #### Reverse Proxy with Nginx
 
 **Problem:**
