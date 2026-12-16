@@ -11,10 +11,15 @@ npm install # installs dependencies from all workspaces
 ```bash
 brew install postgresql@15
 brew services start postgresql@16
+brew services list # see if posrtgresql is running
 brew services stop postgresql@16
 brew services list # should show postgresql@16 started
 createdb noveltracker_dev # Create a database for NovelTracker
-psql noveltracker_dev # Test connection -> noveltracker_dev=#, \q to quit
+psql noveltracker_dev # connect to db -> noveltracker_dev=#,
+\dt # List all tables
+\d novels # structure of the novels table
+SELECT COUNT(*) FROM novels; # display novels
+\q # exit
 ```
 
 ## Setup .env
@@ -37,358 +42,21 @@ psql noveltracker_dev
 \q
 ```
 
-## Running the app
+## Start the Backend Server & Frontend Server
 
 ```bash
-npm run dev:server # Terminal 1 (port 3000 for express.js)
-npm run dev:client # Terminal 2 (port 5173 for Vite)
-curl http://localhost:3000/health # server
-curl http://localhost:5173 # client
+npm run dev:server # Server is listening on port: 3000
+npm run dev:client # Vite is ready on port
+curl http://localhost:3000/health # {"status":"ok"}
+curl http://localhost:5173 # Should return html
 tree -L 3 -I node_modules # brew install tree
 ```
 
-#### Step 5: Start the Backend Server
-
-```bash
-# In one terminal window:
-npm run dev:server
-
-# You should see:
-# Server listening on port 3000
-# Connected to database
-
-# Leave this running!
-```
-
-#### Step 6: Start the Frontend
-
-```bash
-# Open a NEW terminal window (keep the first one running)
-# Navigate to the project again
-cd /Users/llebioda/Desktop/Private/NovelTracker
-
-# Start the frontend
-npm run dev:client
-
-# You should see:
-# VITE v5.x.x  ready in 500 ms
-# ➜  Local:   http://localhost:5173/
-
-# Leave this running too!
-```
-
-#### Step 7: Test It's Working
-
-```bash
-# Open a THIRD terminal window
-
-# Test the backend health endpoint
-curl http://localhost:3000/health
-
-# Should return: {"status":"ok"}
-
-# Open your browser and visit:
-# http://localhost:5173
-# You should see the React app (currently just a scaffold)
-# Note: The create-novel feature hasn't been implemented yet -
-# that happens when you run /spec-implement novels/create-novel
-```
-
-### What to Observe
-
-**Terminal 1 (backend):**
-
-- Watch for log messages when requests come in
-- If you see errors, read them carefully — they usually tell you what's wrong
-
-**Terminal 2 (frontend):**
-
-- Vite automatically reloads when you change code
-- Watch for warnings or errors
-
-**Browser:**
-
-- Open DevTools (F12 or Cmd+Option+I on Mac)
-- Go to Console tab — watch for errors
-- Go to Network tab — see HTTP requests being made
-
-**Database:**
-
-```bash
-# Connect to your database
-psql noveltracker_dev
-
-# List all tables
-\dt
-
-# See the structure of the novels table
-\d novels
-
-# Count how many novels exist (should be 0 right now)
-SELECT COUNT(*) FROM novels;
-
-# Exit
-\q
-```
-
-### Common Problems and Solutions
-
-**Problem:** "Port 3000 already in use"
-
-```bash
-# Find what's using the port
-lsof -i :3000
-
-# You'll see a PID (process ID)
-# Kill it
-kill -9 <PID>
-```
-
-**Problem:** "Database connection failed"
-
-```bash
-# Check PostgreSQL is running
-brew services list
-
-# If not started:
-brew services start postgresql@15
-
-# Check your DATABASE_URL in .env matches your username
-```
-
-**Problem:** "Cannot find module 'express'"
-
-```bash
-# npm install didn't complete
-# Delete and reinstall
-rm -rf node_modules package-lock.json
-npm install
-```
-
-**Problem:** "Migration failed: table already exists"
-
-```bash
-# Drop all tables and start fresh
-psql noveltracker_dev
-DROP TABLE IF EXISTS novel_genres CASCADE;
-DROP TABLE IF EXISTS novels CASCADE;
-\q
-
-# Run migrations again
-npm run migrate
-```
-
-### Self-Check Questions
-
-1. **What is the difference between local and production?**
-   - Answer: Local is your laptop for development; production is the live server users access
-
-2. **What does npm install do?**
-   - Answer: Downloads all dependencies listed in package.json into node_modules/
-
-3. **Why do we use environment variables instead of hardcoding configuration?**
-   - Answer: To keep secrets out of code and use different values in different environments
-
-4. **What is a port and why do we need different ports for backend (3000) and frontend (5173)?**
-   - Answer: A port is a numbered connection point; different ports let multiple services run on one machine
-
-5. **What is a database migration?**
-   - Answer: A versioned file that makes changes to the database schema (creates/modifies tables)
-
-6. **Why don't we commit .env to git?**
-   - Answer: It contains secrets (passwords, API keys) that shouldn't be public
+---
 
 ---
 
-## Phase 2: Backend Development — Express.js and SQL
-
 ---
-
-### Core Concepts
-
-#### What is Express.js?
-
-**Express.js** is a framework for building web servers in Node.js. It handles:
-
-- Routing (which URL goes to which code)
-- Request/response handling
-- Middleware (functions that run before your route handlers)
-
-**A simple Express app:**
-
-```javascript
-import express from "express";
-
-const app = express();
-
-// Route: when someone visits /hello, respond with text
-app.get("/hello", (req, res) => {
-  res.send("Hello, world!");
-});
-
-// Start the server
-app.listen(3000, () => {
-  console.log("Server running on port 3000");
-});
-```
-
-#### REST API Principles
-
-**REST (Representational State Transfer)** is a design pattern for APIs.
-
-**Key principles:**
-
-1. **Resources** — everything is a resource with a URL
-   - `/api/novels` — collection of novels
-   - `/api/novels/123` — specific novel
-
-2. **HTTP methods** — use the right verb for the action
-   - GET — read (doesn't change data)
-   - POST — create
-   - PUT — update (replace entire resource)
-   - PATCH — update (change specific fields)
-   - DELETE — remove
-
-3. **Stateless** — each request contains all information needed
-   - Don't rely on server memory between requests
-   - Use tokens or sessions for authentication
-
-4. **JSON responses** — return data in a standard format
-
-**Good REST API design:**
-
-```
-GET    /api/novels           — List all novels
-POST   /api/novels           — Create a novel
-GET    /api/novels/123       — Get one novel
-PUT    /api/novels/123       — Update a novel
-DELETE /api/novels/123       — Delete a novel
-GET    /api/novels?genre=SF  — Filter novels by genre
-```
-
-**Bad REST API design:**
-
-```
-GET    /api/getAllNovels
-POST   /api/createNewNovel
-GET    /api/novelById?id=123
-POST   /api/updateNovel
-POST   /api/deleteNovel
-```
-
-#### What is SQL?
-
-**SQL (Structured Query Language)** is the language for talking to relational databases.
-
-**Four main operations (CRUD):**
-
-**1. CREATE (INSERT)**
-
-```sql
-INSERT INTO novels (author, polish_title, original_title, year_published)
-VALUES ('Stanisław Lem', 'Solaris', 'Solaris', 1961);
-```
-
-**2. READ (SELECT)**
-
-```sql
--- Get all novels
-SELECT * FROM novels;
-
--- Get specific columns
-SELECT author, polish_title FROM novels;
-
--- Filter with WHERE
-SELECT * FROM novels WHERE year_published > 2000;
-
--- Order results
-SELECT * FROM novels ORDER BY year_published DESC;
-
--- Limit results
-SELECT * FROM novels LIMIT 10;
-
--- Count rows
-SELECT COUNT(*) FROM novels;
-```
-
-**3. UPDATE**
-
-```sql
-UPDATE novels
-SET description = 'A science fiction masterpiece'
-WHERE id = '123';
-```
-
-**4. DELETE**
-
-```sql
-DELETE FROM novels WHERE id = '123';
-```
-
-**JOINs (combining tables):**
-
-```sql
--- Get all novels with their genres
-SELECT novels.polish_title, novel_genres.genre
-FROM novels
-JOIN novel_genres ON novels.id = novel_genres.novel_id
-WHERE novels.author = 'Stanisław Lem';
-```
-
-#### SQL Data Types
-
-**Common PostgreSQL data types:**
-
-- **VARCHAR(n)** — text up to n characters (e.g., VARCHAR(255))
-- **TEXT** — unlimited text
-- **INTEGER** — whole number (-2B to +2B)
-- **BOOLEAN** — true or false
-- **TIMESTAMP** — date and time
-- **UUID** — universally unique identifier (like `550e8400-e29b-41d4-a716-446655440000`)
-
-**Why UUID for IDs?**
-
-- Globally unique (no collisions even across databases)
-- Hard to guess (security)
-- Can generate in application code (don't need database to generate)
-
-#### SQL Constraints
-
-**NOT NULL** — field must have a value
-
-```sql
-author VARCHAR(255) NOT NULL
-```
-
-**UNIQUE** — no two rows can have the same value
-
-```sql
-email VARCHAR(255) UNIQUE
-```
-
-**PRIMARY KEY** — uniquely identifies each row
-
-```sql
-id UUID PRIMARY KEY
-```
-
-**FOREIGN KEY** — references another table
-
-```sql
-novel_id UUID REFERENCES novels(id)
-```
-
-**ON DELETE CASCADE** — when parent is deleted, delete children too
-
-```sql
-novel_id UUID REFERENCES novels(id) ON DELETE CASCADE
-```
-
-**DEFAULT** — value if none provided
-
-```sql
-is_favourite BOOLEAN DEFAULT FALSE
-```
 
 #### Parameterized Queries (Preventing SQL Injection)
 
@@ -411,11 +79,23 @@ This deletes your entire table!
 **ALWAYS do this (safe):**
 
 ```javascript
-const query = "SELECT * FROM novels WHERE author = $1";
-db.query(query, [author]);
+const author = 'Olga Tokarczuk';
+const title = 'Bieguni';
+
+const { rows } = await pool.query(
+  'SELECT * FROM novels WHERE author = $1 AND title_pl = $2',
+  [author, title]
+);
 ```
 
-The `$1`, `$2`, etc. are **placeholders**. The database treats them as values, not SQL code.
+`$1` and `$2` are PostgreSQL **placeholders**. The number tells PostgreSQL
+which value to use from the array passed to `pool.query`. `$1` gets `author`
+(array index `0`), and `$2` gets `title` (array index `1`). PostgreSQL matches
+values by position, not by their JavaScript variable names.
+
+Leave the placeholders unquoted: write `$1`, not `'$1'`. PostgreSQL receives
+the query and the values separately, so a name like `O'Connor` stays data
+instead of being interpreted as SQL syntax.
 
 #### Express Middleware
 
@@ -8404,10 +8084,10 @@ How long DNS records are cached.
 A **proxy** is a middleman. It receives a request, sends it on, and passes the
 response back. A **forward proxy** and a **reverse proxy** do this for different sides:
 
-| Type | Who sets it up? | Example |
-| --- | --- | --- |
-| **Forward proxy** (often just called a proxy) | The caller or their organization | A school routes students' web requests through a proxy that can block certain sites before contacting them. |
-| **Reverse proxy** | The people running the website or app | A website receives requests at one address and forwards API requests to its backend server. |
+| Type                                          | Who sets it up?                       | Example                                                                                                     |
+| --------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Forward proxy** (often just called a proxy) | The caller or their organization      | A school routes students' web requests through a proxy that can block certain sites before contacting them. |
+| **Reverse proxy**                             | The people running the website or app | A website receives requests at one address and forwards API requests to its backend server.                 |
 
 **NovelTracker example:** Your browser asks Vite for `/api/novels` on port `5173`.
 Vite forwards that request to Express on port `3000` and passes the response

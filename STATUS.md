@@ -33,9 +33,10 @@ requests). Run `/spec-implement novels/create-novel` until `npm run test:api` an
 browser for the installed version (1.64.1, Chromium rev 1248) is downloaded —
 run `npx playwright install chromium` (network install; the user must approve).
 
-Prerequisites to run anything: a running PostgreSQL with `.env` filled in
-(`DATABASE_URL`, `PORT`); run `npm run migrate` before `npm run dev:server` and
-`npm run dev:client` (the `pretest:*` scripts regenerate the image fixtures).
+For database-backed development and tests, start PostgreSQL, set `DATABASE_URL`,
+and run `npm run migrate` before starting the app. The scaffold's `/health`
+endpoint only checks that the API responds. The `pretest:*` scripts regenerate
+the image fixtures.
 
 Two scenarios ("no novel is created for Polish title …") cannot be asserted
 directly until a read/list endpoint exists (deferred); they are covered by the
