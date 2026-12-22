@@ -1,0 +1,14 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Debug testarena.spec.ts with Playwright",
+			"type": "shell",
+			"command": "npx playwright test tests/testarena.spec.ts --debug",
+			"args": [],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		}
+	]
+}

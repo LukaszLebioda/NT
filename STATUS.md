@@ -29,9 +29,9 @@ and deleting are **deferred**; their specs and tests were removed.
 requests). Run `/spec-implement novels/create-novel` until `npm run test:api` and
 `npm run test:e2e` pass.
 
-**Approval needed first:** `npm run test:e2e` cannot run until the Playwright
-browser for the installed version (1.64.1, Chromium rev 1248) is downloaded —
-run `npx playwright install chromium` (network install; the user must approve).
+**Browser prerequisite:** NovelTracker's installed Playwright (1.64.1, Chromium
+rev 1248) launches on this machine. On a fresh machine without the matching
+browser, the user must run `npx playwright install chromium` first.
 
 For database-backed development and tests, start PostgreSQL, set `DATABASE_URL`,
 and run `npm run migrate` before starting the app. The scaffold's `/health`

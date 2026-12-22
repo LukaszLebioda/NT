@@ -1,5 +1,7 @@
 # What has been done so far...
 
+> **Learning Playwright?** Start with [Playwright from Scratch with TADA](PLAYWRIGHT_GUIDE.md). The exercises don't require the TADA demo site or a running NovelTracker app.
+
 ## Installation of dependencies
 
 ```bash
@@ -79,13 +81,10 @@ This deletes your entire table!
 **ALWAYS do this (safe):**
 
 ```javascript
-const author = 'Olga Tokarczuk';
-const title = 'Bieguni';
+const author = "Olga Tokarczuk";
+const title = "Bieguni";
 
-const { rows } = await pool.query(
-  'SELECT * FROM novels WHERE author = $1 AND title_pl = $2',
-  [author, title]
-);
+const { rows } = await pool.query("SELECT * FROM novels WHERE author = $1 AND title_pl = $2", [author, title]);
 ```
 
 `$1` and `$2` are PostgreSQL **placeholders**. The number tells PostgreSQL
@@ -1935,7 +1934,7 @@ SELECT * FROM novels ORDER BY created_at DESC LIMIT 5;
 
 > **You've completed Phases 0-3!** Now it's time to let AI agents write the code.
 
-**Next action:** Run `/spec-test novels/create-novel`
+**Current stage and next command:** See [STATUS.md](STATUS.md). The steps below explain the testing and implementation stages; don't rerun a completed stage just to follow this walkthrough.
 
 **Prerequisites:**
 
@@ -2076,6 +2075,10 @@ git merge feature/create-novel
 # 5. Push to remote (if you have one)
 git push origin main
 ```
+
+When the merged changes are ready to release, follow
+[Semantic Versioning](#semantic-versioning-semver) to choose a version and tag
+the release commit.
 
 **Learning outcome:** You understand Git by using it with real code.
 
@@ -4114,6 +4117,116 @@ bugfix/*      — bug fixes
 release/*     — preparing releases
 hotfix/*      — urgent production fixes
 ```
+
+### How Software Versioning Works
+
+Git keeps a history of your work. **Release versioning** gives one snapshot in
+that history a name that users can refer to. For example, three commits that add
+a form, connect it to an API, and add tests can all ship together as `0.2.0`.
+You don't need a new app version after every commit or a guide-only edit.
+
+| Piece | What it identifies | Example |
+| --- | --- | --- |
+| Git commit | The exact source snapshot | `a3f5e9c` |
+| Release version | The name users see for that release | `0.2.0` in `package.json` |
+| Git tag | The named marker that points to the release commit | `v0.2.0` points to `a3f5e9c` |
+| Build artifact | What you can actually install or run | A Docker image labeled `noveltracker-server:0.2.0` |
+
+Start by deciding **what you release**. A web app can have one version for the
+whole product even if the frontend and backend live in separate packages.
+Components that ship independently can have their own versions.
+
+#### From change to release
+
+1. **Choose a version.** Review what's changed since the last release. SemVer
+   communicates compatibility. Other schemes communicate something different:
+   a calendar version like `2026.12` can mean a December 2026 release, while a
+   build number like `42` just tells you the build's place in a sequence.
+2. **Record it.** Update the app's version metadata if it has a version file,
+   and commit that change. Some projects use the Git tag as the source of the
+   version instead. Either way, the version on the delivered build should agree
+   with the one in the release notes.
+3. **Verify and tag it.** Test the version you're releasing and use a Git tag to
+   mark the exact commit. Build from that commit so you know which code produced
+   the package, installer, or Docker image.
+4. **Deliver it.** Publish the package or deploy the app, and write release
+   notes that tell users what changed. If you fix a problem after publishing,
+   release a new version rather than replacing the old one under the same label.
+
+You can do this manually with your project's version file and `git tag`. A
+package tool like npm can handle the version update, commit, and tag. A CI tool
+like Jenkins can then test, build, and publish from the tag if configured to
+do so. Changing a number or pushing a tag by itself doesn't update a running app.
+
+### Semantic Versioning (SemVer)
+
+#### Choose the next version
+
+[SemVer](https://semver.org/) uses `MAJOR.MINOR.PATCH`. Once you have a stable
+public contract (such as the fields your API accepts), choose the highest bump
+needed by any change since the last release:
+
+| Bump | When to use it | NovelTracker example | From `1.2.3` |
+| --- | --- | --- | --- |
+| Patch | Backward-compatible bug fix | Fix the form rejecting `1000`, an already valid publication year | `1.2.4` |
+| Minor | Backward-compatible feature or deprecation | Add a novel list without changing how novels are created | `1.3.0` |
+| Major | Breaking change | Rename the required `titlePl` field in `POST /api/novels` without accepting the old name | `2.0.0` |
+
+A minor bump resets the patch number to zero. A major bump resets both minor
+and patch to zero. A pre-release like `1.0.0-rc.1` comes before `1.0.0`.
+
+**Before `1.0.0`:** SemVer treats `0.x` as initial development with no stability
+guarantee. Starting from the NovelTracker scaffold's `0.1.0`, a good convention
+is `0.1.1` for a bug fix and `0.2.0` for releasing novel creation once it works
+and the tests pass. If you break compatibility while on `0.x`, bump the minor
+version and call out what users need to change in the release notes. Choose
+`1.0.0` when you're ready to support a stable contract.
+
+#### Cut a release from the repository root
+
+For a single NovelTracker release number, use the `version` in the root
+`package.json`. This workflow also updates the root version recorded in
+`package-lock.json`. The server, client, and test workspace versions stay as they
+are; they are not published separately.
+
+1. Merge the changes, run `npm run test:api` and `npm run test:e2e` with the
+   [local setup](README.md#how-to-run-locally), and make sure the working tree
+   is clean. Check the current version and existing release tags:
+
+   ```bash
+   git status --short
+   npm pkg get version
+   git tag --list 'v*'
+   ```
+
+2. Pick **one** of `npm version patch`, `npm version minor`, or
+   `npm version major`. For a release from `0.1.0` to `0.2.0`, run:
+
+   ```bash
+   npm version minor
+   git show --no-patch v0.2.0
+   ```
+
+   By default, npm updates the version files, commits them, and tags that
+   commit. The `v` is a Git tag prefix; the version in `package.json` is `0.2.0`.
+
+3. If the release commit is on `main` and you're ready to publish to `origin`,
+   push the branch and the specific tag:
+
+   ```bash
+   git push origin main
+   git push origin v0.2.0
+   ```
+
+   Don't move a published tag to fix a release. Make the fix and give it a new
+   version.
+
+**If version bumps go through a pull request:** Use
+`npm version minor --no-git-tag-version` instead of the default command in
+step 2. Review and commit `package.json` and `package-lock.json` on your branch.
+After merging, update your local `main` and tag the exact release commit with
+`git tag -a v0.2.0 -m "NovelTracker 0.2.0" <release-commit>`, replacing
+`<release-commit>` with its Git hash, then push the tag.
 
 ### Self-Check Questions
 
@@ -16298,6 +16411,70 @@ User clicks "Buy" → Producer → Kafka Topic: "purchases"
                   Analytics      Inventory      Email Service
                   Consumer       Consumer       Consumer
 ```
+
+#### Avro and Schema Registry
+
+> This is an optional example about how separate programs share information.
+> NovelTracker doesn't use Kafka, Avro, or Schema Registry today.
+
+Imagine adding _Bieguni_ by Olga Tokarczuk. In a larger version of NovelTracker,
+one program could send a message saying "A novel was added," and another could
+read it to count how many novels were added today. How does the second program
+know which part of the message is the author's name and which is the title?
+
+Think of the message as a filled-in form:
+
+- **Kafka** keeps the completed form so other programs can read it.
+- **Avro** is a way to define the blank form and pack the answers in a compact
+  format. The blank form is called a **schema**. It lists the fields, such as
+  author and title, and says what kind of answer belongs in each one.
+- **Schema Registry** is a shared filing cabinet for the blank forms. It keeps
+  old and new layouts and gives each layout a reference number, the **schema
+  ID**. The message can carry that number so the reader can look up the exact
+  form that was used. The registry stores the layouts, not the novels or messages.
+
+**What if the form changes?** Suppose the old form asks for author and title,
+and the new form also asks for a description. When the new program reads an
+old message, it can use "no description provided" if that is the agreed
+fallback. That's **backward compatibility**: the new program can still make
+sense of old messages. Schema Registry can check for problems like a new
+required field with no fallback before accepting a changed form.
+
+<details>
+<summary>Optional: What does the Avro schema look like?</summary>
+
+Here's the blank form in **JSON**, a way to write structured information as
+text. `NovelCreated` means "a novel was added," and `string` means text. The
+schema is written in JSON; the filled-in message usually travels as compact
+binary data when using Avro with Kafka.
+
+```json
+{
+  "type": "record",
+  "name": "NovelCreated",
+  "namespace": "noveltracker.events",
+  "fields": [
+    { "name": "author", "type": "string" },
+    { "name": "polishTitle", "type": "string" }
+  ]
+}
+```
+
+To add the description box, the new schema can include this field. Here `null`
+means "no value" and is used when an older message has no description field.
+
+```json
+{ "name": "description", "type": ["null", "string"], "default": null }
+```
+
+Confluent Schema Registry's default `BACKWARD` check compares the new form only
+with the previous version. `BACKWARD_TRANSITIVE` checks against every earlier
+version, which is useful if you need to read the whole history of messages.
+
+Further reading: [Apache Avro schema resolution](https://avro.apache.org/docs/current/specification/#schema-resolution)
+and [Confluent schema compatibility](https://docs.confluent.io/platform/current/schema-registry/fundamentals/schema-evolution.html).
+
+</details>
 
 #### RabbitMQ
 

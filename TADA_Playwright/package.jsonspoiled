@@ -1,0 +1,16 @@
+{
+  "name": "tada_playwright",
+  "version": "0.0.1",
+  "description": "TADA_Playwright project",
+  "main": "index.js",
+  "scripts": {
+    "test-example": "npx playwright test tests/example.spec.ts --project=chromium --trace on",
+    "codegen-example": "npx playwright codegen http://demo.testarena.pl/zaloguj"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "@types/node": "^24.3.1"
+  }
+}
