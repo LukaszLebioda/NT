@@ -21,15 +21,15 @@ None.
 ## Warnings
 
 - **REQ-008 message drift.** REQ-008 requires reporting "each genre must be one
-  of the allowed options"; *…genre outside the dropdown list* and *…mix of
-  allowed and disallowed genres* both assert "the genre must be one of the
+  of the allowed options"; _…genre outside the dropdown list_ and _…mix of
+  allowed and disallowed genres_ both assert "the genre must be one of the
   allowed options". Align the wording.
 - **Whitespace-only Author scenario uses a non-standard step shape.**
-  *Attempt to add a novel with a whitespace-only author* pairs a bespoke step
+  _Attempt to add a novel with a whitespace-only author_ pairs a bespoke step
   with "the user enters the following details", unlike every sibling's single
   details table. REQ-002 says only that the author is "missing"; treating a
   present-but-blank value as missing is sensible but not stated in the rule.
-- **Under-tagging.** *Add a novel with a picture upload* asserts the REQ-009/011
+- **Under-tagging.** _Add a novel with a picture upload_ asserts the REQ-009/011
   defaults ("no picture", "no description") but is tagged only REQ-001/REQ-038.
 - **`[INFERRED]` reliance** remains (year range, picture formats, default icon);
   mitigated because each is promoted to a REQ (REQ-007, REQ-010, REQ-009).

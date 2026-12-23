@@ -16,13 +16,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -94,13 +89,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -176,13 +166,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -254,13 +239,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -337,13 +317,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -405,13 +380,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -473,13 +443,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -553,13 +518,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -617,13 +577,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -681,13 +636,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -745,13 +695,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -809,13 +754,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -868,13 +808,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -932,13 +867,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -996,13 +926,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -1060,13 +985,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -1124,13 +1044,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -1197,13 +1112,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -1270,13 +1180,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -1352,13 +1257,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",
@@ -1421,13 +1321,8 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/novels",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "novels"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "novels"]
             },
             "body": {
               "mode": "formdata",

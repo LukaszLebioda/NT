@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/run-tests.yml
+
+  build-images:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build server image
+        run: docker build -f app/docker/Dockerfile.server -t noveltracker-server app
+      - name: Build client image
+        run: docker build -f app/docker/Dockerfile.client -t noveltracker-client app

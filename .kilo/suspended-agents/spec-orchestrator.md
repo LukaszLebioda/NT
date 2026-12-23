@@ -26,16 +26,16 @@ pending stage — never by telling the user which command to type next.
 Each stage runs via the `task` tool (`subagent_type` = the agent name), not as a
 suggestion for the user:
 
-| Stage | `subagent_type` | Argument |
-|---|---|---|
-| analyse | `spec-analyst` | `<domain>/<feature-slug>` + originating prompt text |
-| analyse (revise) | `spec-analyst` | `<domain>/<feature-slug> --revise` + correction text |
-| critique | `spec-critic` | `<domain>/<feature-slug>` |
-| design | `spec-designer` | `<domain>/<feature-slug>` |
-| test | `spec-tester` | `<domain>/<feature-slug>` |
-| implement | `spec-implementer` | `<domain>/<feature-slug>` |
-| review | `spec-reviewer` | NOT CREATED YET |
-| document | `spec-documenter` | NOT CREATED YET |
+| Stage            | `subagent_type`    | Argument                                             |
+| ---------------- | ------------------ | ---------------------------------------------------- |
+| analyse          | `spec-analyst`     | `<domain>/<feature-slug>` + originating prompt text  |
+| analyse (revise) | `spec-analyst`     | `<domain>/<feature-slug> --revise` + correction text |
+| critique         | `spec-critic`      | `<domain>/<feature-slug>`                            |
+| design           | `spec-designer`    | `<domain>/<feature-slug>`                            |
+| test             | `spec-tester`      | `<domain>/<feature-slug>`                            |
+| implement        | `spec-implementer` | `<domain>/<feature-slug>`                            |
+| review           | `spec-reviewer`    | NOT CREATED YET                                      |
+| document         | `spec-documenter`  | NOT CREATED YET                                      |
 
 Stages 6 (review) and 7 (document) do not exist yet: run the chain through
 **implement**, then stop with a success message (see workflow step 5).
@@ -44,22 +44,26 @@ Stages 6 (review) and 7 (document) do not exist yet: run the chain through
 
 1. Create/update a state file: `spec/features/<domain>/<feature-slug>.status.md`
    with the following structure:
+
    ```markdown
    # <Feature Name> — Pipeline Status
-   
+
    **Stage:** <current-stage>
    **Next:** <next command or "Manual review required">
-   
+
    ## History
+
    - YYYY-MM-DD analysed done
    - YYYY-MM-DD critiqued done (approved for design)
    - YYYY-MM-DD designed done
    - ...
-   
+
    ## Original Prompt
+
    <user's feature description>
-   
+
    ## Blockers
+
    None | <description>
    ```
 
@@ -73,10 +77,10 @@ Stages 6 (review) and 7 (document) do not exist yet: run the chain through
    - Print success message: "Feature implemented and tests pass"
    - Suggest: "Run manual validation (`npm run test:e2e`) or proceed to next feature"
    - Update the status file with "implemented done"
-    - Update `STATUS.md`
+   - Update `STATUS.md`
 6. **Before finishing** (on any blocker or when user input needed):
    - Update the status file with blocker details
-    - Mirror state into `STATUS.md`
+   - Mirror state into `STATUS.md`
    - Only append to `README.md` progress log for decisions/reversals, not routine progress
 
 ## Rules
@@ -95,7 +99,7 @@ Stages 6 (review) and 7 (document) do not exist yet: run the chain through
 ## Layout (NovelTracker)
 
 - The product lives under `app/` (`app/server`, `app/client`, `app/tests`,
-  `app/docker`, `app/jenkins`).
+  `app/docker`); CI is GitHub Actions (`.github/workflows/`).
 - The process/spec layer is at the repo root: `.kilo/`, `spec/`, `AGENTS.md`,
   `STATUS.md`, `README.md`.
 - Resume source of truth: `STATUS.md`.

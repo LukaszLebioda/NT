@@ -24,32 +24,31 @@
 //   success          announced in a status region (role="status")
 //   errors           the canonical messages from data-model.md §5.3, rendered inline
 
-import { test, expect } from '@playwright/test';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { test, expect } from "@playwright/test";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const FIXTURES = path.join(__dirname, '..', 'fixtures', 'images');
+const FIXTURES = path.join(__dirname, "..", "fixtures", "images");
 const fixture = (name) => path.join(FIXTURES, name);
 
 // --- selectors (see UI contract above) ------------------------------------
-const authorField = (page) => page.getByLabel('Author');
-const polishTitleField = (page) => page.getByLabel('Polish title');
-const originalTitleField = (page) => page.getByLabel('Original title');
-const yearField = (page) => page.getByLabel('Year');
-const descriptionField = (page) => page.getByLabel('Description');
+const authorField = (page) => page.getByLabel("Author");
+const polishTitleField = (page) => page.getByLabel("Polish title");
+const originalTitleField = (page) => page.getByLabel("Original title");
+const yearField = (page) => page.getByLabel("Year");
+const descriptionField = (page) => page.getByLabel("Description");
 const favouriteField = (page) => page.getByLabel(/favourite/i);
 const pictureInput = (page) => page.locator('input[type="file"]');
-const genreTrigger = (page) => page.getByRole('button', { name: /genre/i });
-const saveButton = (page) => page.getByRole('button', { name: /save/i });
+const genreTrigger = (page) => page.getByRole("button", { name: /genre/i });
+const saveButton = (page) => page.getByRole("button", { name: /save/i });
 
 // Success confirmation: design §3.1 "show a success confirmation".
-const successNotice = (page) =>
-  page.getByRole('status').or(page.getByText(/created successfully|novel created/i));
+const successNotice = (page) => page.getByRole("status").or(page.getByText(/created successfully|novel created/i));
 
 // --- helpers ---------------------------------------------------------------
 async function gotoCreate(page) {
-  await page.goto('/novels/new');
+  await page.goto("/novels/new");
   // The form must be present before anything else; a locator failure here is
   // the "UI not implemented yet" red signal.
   await expect(authorField(page)).toBeVisible();
@@ -59,7 +58,7 @@ async function selectGenres(page, genres) {
   if (!genres || genres.length === 0) return;
   await genreTrigger(page).click();
   for (const genre of genres) {
-    await page.getByRole('checkbox', { name: genre, exact: true }).check();
+    await page.getByRole("checkbox", { name: genre, exact: true }).check();
   }
 }
 
@@ -99,16 +98,16 @@ const MSG = {
 };
 
 const TOLKIEN = {
-  author: 'J.R.R. Tolkien',
-  titlePl: 'Władca Pierścieni',
-  titleOriginal: 'The Lord of the Rings',
-  year: '1954',
-  genres: ['Fantasy'],
+  author: "J.R.R. Tolkien",
+  titlePl: "Władca Pierścieni",
+  titleOriginal: "The Lord of the Rings",
+  year: "1954",
+  genres: ["Fantasy"],
 };
 
 // --- scenarios -------------------------------------------------------------
 
-test('Add a new novel with all required fields @req:novels#REQ-001 @req:novels#REQ-009 @req:novels#REQ-011', async ({
+test("Add a new novel with all required fields @req:novels#REQ-001 @req:novels#REQ-009 @req:novels#REQ-011", async ({
   page,
 }) => {
   await gotoCreate(page);
@@ -121,11 +120,9 @@ test('Add a new novel with all required fields @req:novels#REQ-001 @req:novels#R
   await expect(page.getByText(/no description yet/i)).toBeVisible();
 });
 
-test('Add a novel with more than one genre @req:novels#REQ-001 @req:novels#REQ-008', async ({
-  page,
-}) => {
+test("Add a novel with more than one genre @req:novels#REQ-001 @req:novels#REQ-008", async ({ page }) => {
   await gotoCreate(page);
-  await fillDetails(page, { ...TOLKIEN, genres: ['Fantasy', 'Adventure'] });
+  await fillDetails(page, { ...TOLKIEN, genres: ["Fantasy", "Adventure"] });
   await submit(page);
 
   await expect(successNotice(page).first()).toBeVisible();
@@ -133,16 +130,14 @@ test('Add a novel with more than one genre @req:novels#REQ-001 @req:novels#REQ-0
   // the form and reports success.
 });
 
-test('Create a novel marked as a favourite at creation @req:novels#REQ-037', async ({
-  page,
-}) => {
+test("Create a novel marked as a favourite at creation @req:novels#REQ-037", async ({ page }) => {
   await gotoCreate(page);
   await fillDetails(page, {
-    author: 'Andrzej Sapkowski',
-    titlePl: 'Wiedźmin',
-    titleOriginal: 'The Witcher',
-    year: '1990',
-    genres: ['Fantasy'],
+    author: "Andrzej Sapkowski",
+    titlePl: "Wiedźmin",
+    titleOriginal: "The Witcher",
+    year: "1990",
+    genres: ["Fantasy"],
     isFavourite: true,
   });
   await expect(favouriteField(page)).toBeChecked();
@@ -151,37 +146,33 @@ test('Create a novel marked as a favourite at creation @req:novels#REQ-037', asy
   await expect(successNotice(page).first()).toBeVisible();
 });
 
-test('Add a novel with a picture upload @req:novels#REQ-001 @req:novels#REQ-038', async ({
-  page,
-}) => {
+test("Add a novel with a picture upload @req:novels#REQ-001 @req:novels#REQ-038", async ({ page }) => {
   await gotoCreate(page);
   await fillDetails(page, {
-    author: 'Andrzej Sapkowski',
-    titlePl: 'Wiedźmin',
-    titleOriginal: 'The Witcher',
-    year: '1990',
-    genres: ['Fantasy'],
+    author: "Andrzej Sapkowski",
+    titlePl: "Wiedźmin",
+    titleOriginal: "The Witcher",
+    year: "1990",
+    genres: ["Fantasy"],
   });
-  await pictureInput(page).setInputFiles(fixture('witcher-cover.jpg'));
+  await pictureInput(page).setInputFiles(fixture("witcher-cover.jpg"));
   // Design §3.1: PictureField shows a preview thumbnail after selection.
-  await expect(page.getByRole('img').first()).toBeVisible();
+  await expect(page.getByRole("img").first()).toBeVisible();
   await submit(page);
 
   await expect(successNotice(page).first()).toBeVisible();
 });
 
-test('Attempt to add a novel with an unsupported picture format @req:novels#REQ-010', async ({
-  page,
-}) => {
+test("Attempt to add a novel with an unsupported picture format @req:novels#REQ-010", async ({ page }) => {
   await gotoCreate(page);
   await fillDetails(page, {
-    author: 'J.R.R. Tolkien',
-    titlePl: 'Hobbit',
-    titleOriginal: 'The Hobbit',
-    year: '1937',
-    genres: ['Fantasy'],
+    author: "J.R.R. Tolkien",
+    titlePl: "Hobbit",
+    titleOriginal: "The Hobbit",
+    year: "1937",
+    genres: ["Fantasy"],
   });
-  await pictureInput(page).setInputFiles(fixture('cover.pdf'));
+  await pictureInput(page).setInputFiles(fixture("cover.pdf"));
   await submit(page);
 
   await expectError(page, MSG.pictureType);
@@ -189,49 +180,45 @@ test('Attempt to add a novel with an unsupported picture format @req:novels#REQ-
   await expect(successNotice(page)).toHaveCount(0);
 });
 
-test('Attempt to add a novel with a picture larger than 5 MB @req:novels#REQ-010', async ({
-  page,
-}) => {
+test("Attempt to add a novel with a picture larger than 5 MB @req:novels#REQ-010", async ({ page }) => {
   await gotoCreate(page);
   await fillDetails(page, {
-    author: 'J.R.R. Tolkien',
-    titlePl: 'Hobbit',
-    titleOriginal: 'The Hobbit',
-    year: '1937',
-    genres: ['Fantasy'],
+    author: "J.R.R. Tolkien",
+    titlePl: "Hobbit",
+    titleOriginal: "The Hobbit",
+    year: "1937",
+    genres: ["Fantasy"],
   });
-  await pictureInput(page).setInputFiles(fixture('huge-cover.png'));
+  await pictureInput(page).setInputFiles(fixture("huge-cover.png"));
   await submit(page);
 
   await expectError(page, MSG.pictureTooLarge);
   await expect(successNotice(page)).toHaveCount(0);
 });
 
-test('Add a novel with a description @req:novels#REQ-001 @req:novels#REQ-039', async ({
-  page,
-}) => {
+test("Add a novel with a description @req:novels#REQ-001 @req:novels#REQ-039", async ({ page }) => {
   await gotoCreate(page);
   await fillDetails(page, {
-    author: 'Stanisław Lem',
-    titlePl: 'Solaris',
-    titleOriginal: 'Solaris',
-    year: '1961',
-    genres: ['Science Fiction'],
-    description: 'A psychological novel exploring human limitations',
+    author: "Stanisław Lem",
+    titlePl: "Solaris",
+    titleOriginal: "Solaris",
+    year: "1961",
+    genres: ["Science Fiction"],
+    description: "A psychological novel exploring human limitations",
   });
   await submit(page);
 
   await expect(successNotice(page).first()).toBeVisible();
 });
 
-test('Attempt to add a novel without an author @req:novels#REQ-002', async ({ page }) => {
+test("Attempt to add a novel without an author @req:novels#REQ-002", async ({ page }) => {
   await gotoCreate(page);
   await fillDetails(page, {
-    author: '',
-    titlePl: 'Pan Tadeusz',
-    titleOriginal: 'Pan Tadeusz',
-    year: '1834',
-    genres: ['Poetry'],
+    author: "",
+    titlePl: "Pan Tadeusz",
+    titleOriginal: "Pan Tadeusz",
+    year: "1834",
+    genres: ["Poetry"],
   });
   await submit(page);
 
@@ -239,16 +226,14 @@ test('Attempt to add a novel without an author @req:novels#REQ-002', async ({ pa
   await expect(successNotice(page)).toHaveCount(0);
 });
 
-test('Attempt to add a novel without a Polish title @req:novels#REQ-003', async ({
-  page,
-}) => {
+test("Attempt to add a novel without a Polish title @req:novels#REQ-003", async ({ page }) => {
   await gotoCreate(page);
   await fillDetails(page, {
-    author: 'Adam Mickiewicz',
-    titlePl: '',
-    titleOriginal: 'Pan Tadeusz',
-    year: '1834',
-    genres: ['Poetry'],
+    author: "Adam Mickiewicz",
+    titlePl: "",
+    titleOriginal: "Pan Tadeusz",
+    year: "1834",
+    genres: ["Poetry"],
   });
   await submit(page);
 
@@ -256,16 +241,14 @@ test('Attempt to add a novel without a Polish title @req:novels#REQ-003', async 
   await expect(successNotice(page)).toHaveCount(0);
 });
 
-test('Attempt to add a novel without an original title @req:novels#REQ-004', async ({
-  page,
-}) => {
+test("Attempt to add a novel without an original title @req:novels#REQ-004", async ({ page }) => {
   await gotoCreate(page);
   await fillDetails(page, {
-    author: 'Adam Mickiewicz',
-    titlePl: 'Pan Tadeusz',
-    titleOriginal: '',
-    year: '1834',
-    genres: ['Poetry'],
+    author: "Adam Mickiewicz",
+    titlePl: "Pan Tadeusz",
+    titleOriginal: "",
+    year: "1834",
+    genres: ["Poetry"],
   });
   await submit(page);
 
@@ -273,14 +256,14 @@ test('Attempt to add a novel without an original title @req:novels#REQ-004', asy
   await expect(successNotice(page)).toHaveCount(0);
 });
 
-test('Attempt to add a novel without a year @req:novels#REQ-005', async ({ page }) => {
+test("Attempt to add a novel without a year @req:novels#REQ-005", async ({ page }) => {
   await gotoCreate(page);
   await fillDetails(page, {
-    author: 'Adam Mickiewicz',
-    titlePl: 'Pan Tadeusz',
-    titleOriginal: 'Pan Tadeusz',
-    year: '',
-    genres: ['Poetry'],
+    author: "Adam Mickiewicz",
+    titlePl: "Pan Tadeusz",
+    titleOriginal: "Pan Tadeusz",
+    year: "",
+    genres: ["Poetry"],
   });
   await submit(page);
 
@@ -288,15 +271,13 @@ test('Attempt to add a novel without a year @req:novels#REQ-005', async ({ page 
   await expect(successNotice(page)).toHaveCount(0);
 });
 
-test('Attempt to add a novel with no genre selected @req:novels#REQ-006', async ({
-  page,
-}) => {
+test("Attempt to add a novel with no genre selected @req:novels#REQ-006", async ({ page }) => {
   await gotoCreate(page);
   await fillDetails(page, {
-    author: 'Adam Mickiewicz',
-    titlePl: 'Pan Tadeusz',
-    titleOriginal: 'Pan Tadeusz',
-    year: '1834',
+    author: "Adam Mickiewicz",
+    titlePl: "Pan Tadeusz",
+    titleOriginal: "Pan Tadeusz",
+    year: "1834",
     genres: [],
   });
   await submit(page);
@@ -305,16 +286,14 @@ test('Attempt to add a novel with no genre selected @req:novels#REQ-006', async 
   await expect(successNotice(page)).toHaveCount(0);
 });
 
-test('Attempt to add a novel with a non-numeric year @req:novels#REQ-007', async ({
-  page,
-}) => {
+test("Attempt to add a novel with a non-numeric year @req:novels#REQ-007", async ({ page }) => {
   await gotoCreate(page);
   await fillDetails(page, {
-    author: 'Adam Mickiewicz',
-    titlePl: 'Pan Tadeusz',
-    titleOriginal: 'Pan Tadeusz',
-    year: 'eighteen-thirty-four',
-    genres: ['Poetry'],
+    author: "Adam Mickiewicz",
+    titlePl: "Pan Tadeusz",
+    titleOriginal: "Pan Tadeusz",
+    year: "eighteen-thirty-four",
+    genres: ["Poetry"],
   });
   await submit(page);
 
@@ -322,14 +301,14 @@ test('Attempt to add a novel with a non-numeric year @req:novels#REQ-007', async
   await expect(successNotice(page)).toHaveCount(0);
 });
 
-test('Attempt to add a novel with a 3-digit year @req:novels#REQ-007', async ({ page }) => {
+test("Attempt to add a novel with a 3-digit year @req:novels#REQ-007", async ({ page }) => {
   await gotoCreate(page);
   await fillDetails(page, {
-    author: 'Unknown Author',
-    titlePl: 'Ancient Text',
-    titleOriginal: 'Ancient Text',
-    year: '999',
-    genres: ['Non-fiction'],
+    author: "Unknown Author",
+    titlePl: "Ancient Text",
+    titleOriginal: "Ancient Text",
+    year: "999",
+    genres: ["Non-fiction"],
   });
   await submit(page);
 
@@ -337,14 +316,14 @@ test('Attempt to add a novel with a 3-digit year @req:novels#REQ-007', async ({ 
   await expect(successNotice(page)).toHaveCount(0);
 });
 
-test('Attempt to add a novel with a 5-digit year @req:novels#REQ-007', async ({ page }) => {
+test("Attempt to add a novel with a 5-digit year @req:novels#REQ-007", async ({ page }) => {
   await gotoCreate(page);
   await fillDetails(page, {
-    author: 'Future Author',
-    titlePl: 'Future Novel',
-    titleOriginal: 'Future Novel',
-    year: '10000',
-    genres: ['Science Fiction'],
+    author: "Future Author",
+    titlePl: "Future Novel",
+    titleOriginal: "Future Novel",
+    year: "10000",
+    genres: ["Science Fiction"],
   });
   await submit(page);
 
@@ -355,16 +334,16 @@ test('Attempt to add a novel with a 5-digit year @req:novels#REQ-007', async ({ 
 // C16 "genre outside the dropdown list" and C19 "mix of allowed and disallowed
 // genres" are API-only — covered by the Newman collection (Create novel folder).
 
-test('Boundary years are accepted @req:novels#REQ-007', async ({ page }) => {
-  for (const year of ['1000', '9999']) {
+test("Boundary years are accepted @req:novels#REQ-007", async ({ page }) => {
+  for (const year of ["1000", "9999"]) {
     await test.step(`year ${year}`, async () => {
       await gotoCreate(page);
       await fillDetails(page, {
-        author: 'Boundary Author',
+        author: "Boundary Author",
         titlePl: `Boundary Novel ${year}`,
         titleOriginal: `Boundary Novel ${year}`,
         year,
-        genres: ['Poetry'],
+        genres: ["Poetry"],
       });
       await submit(page);
       await expect(successNotice(page).first()).toBeVisible();
@@ -372,33 +351,29 @@ test('Boundary years are accepted @req:novels#REQ-007', async ({ page }) => {
   }
 });
 
-test('Add a novel with a picture of exactly 5 MB @req:novels#REQ-010 @req:novels#REQ-038', async ({
-  page,
-}) => {
+test("Add a novel with a picture of exactly 5 MB @req:novels#REQ-010 @req:novels#REQ-038", async ({ page }) => {
   await gotoCreate(page);
   await fillDetails(page, {
-    author: 'J.R.R. Tolkien',
-    titlePl: 'Hobbit',
-    titleOriginal: 'The Hobbit',
-    year: '1937',
-    genres: ['Fantasy'],
+    author: "J.R.R. Tolkien",
+    titlePl: "Hobbit",
+    titleOriginal: "The Hobbit",
+    year: "1937",
+    genres: ["Fantasy"],
   });
-  await pictureInput(page).setInputFiles(fixture('exactly-5mb.png'));
+  await pictureInput(page).setInputFiles(fixture("exactly-5mb.png"));
   await submit(page);
 
   await expect(successNotice(page).first()).toBeVisible();
 });
 
-test('Attempt to add a novel with a whitespace-only author @req:novels#REQ-002', async ({
-  page,
-}) => {
+test("Attempt to add a novel with a whitespace-only author @req:novels#REQ-002", async ({ page }) => {
   await gotoCreate(page);
   await fillDetails(page, {
-    author: '   ',
-    titlePl: 'Pan Tadeusz',
-    titleOriginal: 'Pan Tadeusz',
-    year: '1834',
-    genres: ['Poetry'],
+    author: "   ",
+    titlePl: "Pan Tadeusz",
+    titleOriginal: "Pan Tadeusz",
+    year: "1834",
+    genres: ["Poetry"],
   });
   await submit(page);
 

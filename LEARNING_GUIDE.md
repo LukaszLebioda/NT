@@ -1,11 +1,11 @@
 # What has been done so far...
 
-> **Learning Playwright?** Start with [Playwright from Scratch with TADA](PLAYWRIGHT_GUIDE.md). The exercises don't require the TADA demo site or a running NovelTracker app.
-
 ## Installation of dependencies
 
 ```bash
-npm install # installs dependencies from all workspaces
+npm install
+# installs dependencies from all workspaces
+# defined in package.json
 ```
 
 ## Setup of PostgreSQL
@@ -16,8 +16,9 @@ brew services start postgresql@16
 brew services list # see if posrtgresql is running
 brew services stop postgresql@16
 brew services list # should show postgresql@16 started
-createdb noveltracker_dev # Create a database for NovelTracker
-psql noveltracker_dev # connect to db -> noveltracker_dev=#,
+createdb noveltracker # Create a database for NovelTracker
+psql noveltracker # connect to db -> noveltracker_dev=#,
+\l #
 \dt # List all tables
 \d novels # structure of the novels table
 SELECT COUNT(*) FROM novels; # display novels
@@ -34,23 +35,22 @@ VITE_API_URL=http://localhost:3000
 ## Run database migrations
 
 ```bash
-# This creates the tables in PostgreSQL
-npm run migrate
-
-# Check the tables were created
-psql noveltracker_dev
-\dt
-# Should show: novels, novel_genres, etc.
-\q
+npm run migrate # This creates the tables in PostgreSQL
+psql noveltracker_dev # Check the tables were created
+\dt # Should show: novels, novel_genres, etc.
+\q # quit
 ```
 
 ## Start the Backend Server & Frontend Server
 
 ```bash
 npm run dev:server # Server is listening on port: 3000
-npm run dev:client # Vite is ready on port
 curl http://localhost:3000/health # {"status":"ok"}
+npm run dev:client # Vite is ready on port
+
 curl http://localhost:5173 # Should return html
+curl http://localhost:5173/novels/new # Should return html
+
 tree -L 3 -I node_modules # brew install tree
 ```
 
@@ -59,1056 +59,6 @@ tree -L 3 -I node_modules # brew install tree
 ---
 
 ---
-
-#### Parameterized Queries (Preventing SQL Injection)
-
-**NEVER do this (vulnerable to SQL injection):**
-
-```javascript
-const query = `SELECT * FROM novels WHERE author = '${author}'`;
-db.query(query);
-```
-
-**Why is this dangerous?**
-If `author` is `'; DROP TABLE novels; --`, the query becomes:
-
-```sql
-SELECT * FROM novels WHERE author = ''; DROP TABLE novels; --'
-```
-
-This deletes your entire table!
-
-**ALWAYS do this (safe):**
-
-```javascript
-const author = "Olga Tokarczuk";
-const title = "Bieguni";
-
-const { rows } = await pool.query("SELECT * FROM novels WHERE author = $1 AND title_pl = $2", [author, title]);
-```
-
-`$1` and `$2` are PostgreSQL **placeholders**. The number tells PostgreSQL
-which value to use from the array passed to `pool.query`. `$1` gets `author`
-(array index `0`), and `$2` gets `title` (array index `1`). PostgreSQL matches
-values by position, not by their JavaScript variable names.
-
-Leave the placeholders unquoted: write `$1`, not `'$1'`. PostgreSQL receives
-the query and the values separately, so a name like `O'Connor` stays data
-instead of being interpreted as SQL syntax.
-
-#### Express Middleware
-
-**Middleware** is a function that runs before your route handler.
-
-**Example: JSON parsing middleware**
-
-```javascript
-app.use(express.json());
-// Now req.body contains parsed JSON from requests
-```
-
-**Example: Logging middleware**
-
-```javascript
-app.use((req, res, next) => {
-  console.log(`${req.method} ${req.url}`);
-  next(); // Pass to the next middleware/route
-});
-```
-
-**Example: Error handling middleware**
-
-```javascript
-app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(500).json({ error: "server_error" });
-});
-```
-
-#### Error Responses
-
-**Use consistent error format:**
-
-```json
-{
-  "error": "validation_error",
-  "message": "Author is required"
-}
-```
-
-**Common error codes:**
-
-- `validation_error` — client sent invalid data
-- `not_found` — resource doesn't exist
-- `unauthorized` — need to log in
-- `forbidden` — logged in but not allowed
-- `server_error` — something crashed
-
-### Hands-On Task: Build the Novel Creation API
-
-**⚠️ NOTE:** This section shows you HOW to build an API manually so you understand the concepts. In your actual workflow, **the `spec-implementer` agent will write this code for you** when you run `/spec-implement novels/create-novel`.
-
-**Choose your path:**
-
-- **Path A (Learning):** Follow these steps to build it yourself and learn
-- **Path B (Agent-driven):** Skip to "What to Observe" and study the agent's output after running `/spec-implement`
-
-#### Step 1: Create the Database Schema
-
-Create a file: `app/server/migrations/001_create_novels.sql`
-
-```sql
--- UUID extension (needed for gen_random_uuid)
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
-
--- Novels table
-CREATE TABLE novels (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    author VARCHAR(255) NOT NULL,
-    polish_title VARCHAR(500) NOT NULL,
-    original_title VARCHAR(500) NOT NULL,
-    year_published INTEGER NOT NULL,
-    picture_url VARCHAR(1000),
-    description TEXT DEFAULT '',
-    is_favourite BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
--- Genres table (many-to-many relationship)
-CREATE TABLE novel_genres (
-    novel_id UUID REFERENCES novels(id) ON DELETE CASCADE,
-    genre VARCHAR(100) NOT NULL,
-    PRIMARY KEY (novel_id, genre)
-);
-
--- Indexes for performance
-CREATE INDEX idx_novels_author ON novels(author);
-CREATE INDEX idx_novels_year ON novels(year_published);
-CREATE INDEX idx_novel_genres_novel_id ON novel_genres(novel_id);
-```
-
-Run the migration:
-
-```bash
-npm run migrate
-```
-
-#### Step 2: Create a Database Connection Module
-
-Create a file: `app/server/src/db.js`
-
-```javascript
-import pg from "pg";
-
-const { Pool } = pg;
-
-// Create a connection pool
-export const db = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  max: 20, // Maximum 20 connections
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 2000,
-});
-
-// Test connection on startup
-db.query("SELECT NOW()", (err, res) => {
-  if (err) {
-    console.error("Database connection failed:", err);
-    process.exit(1);
-  }
-  console.log("Connected to database at", res.rows[0].now);
-});
-```
-
-**Why a connection pool?**
-
-- Opening a database connection is slow
-- A pool maintains multiple connections ready to use
-- When you query, it uses an available connection
-- Much faster than creating a connection per request
-
-#### Step 3: Create the Novels Route
-
-Create a file: `app/server/src/routes/novels.js`
-
-```javascript
-import express from "express";
-import { db } from "../db.js";
-
-const router = express.Router();
-
-// POST /api/novels — Create a new novel
-router.post("/novels", async (req, res) => {
-  const start = Date.now();
-
-  try {
-    const { author, polishTitle, originalTitle, yearPublished, genres, description, isFavourite } = req.body;
-
-    // Validation
-    if (!author || !polishTitle || !originalTitle || !yearPublished || !genres) {
-      return res.status(400).json({
-        error: "validation_error",
-        message: "Missing required fields: author, polishTitle, originalTitle, yearPublished, genres",
-      });
-    }
-
-    if (!Array.isArray(genres) || genres.length === 0) {
-      return res.status(400).json({
-        error: "validation_error",
-        message: "Genres must be a non-empty array",
-      });
-    }
-
-    if (typeof yearPublished !== "number" || yearPublished < 1000 || yearPublished > 9999) {
-      return res.status(400).json({
-        error: "validation_error",
-        message: "Year must be a 4-digit number between 1000 and 9999",
-      });
-    }
-
-    // Start a transaction (all-or-nothing)
-    await db.query("BEGIN");
-
-    // Insert novel
-    const novelResult = await db.query(
-      `INSERT INTO novels (author, polish_title, original_title, year_published, description, is_favourite)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING *`,
-      [author, polishTitle, originalTitle, yearPublished, description || "", isFavourite || false],
-    );
-
-    const novel = novelResult.rows[0];
-
-    // Insert genres
-    for (const genre of genres) {
-      await db.query("INSERT INTO novel_genres (novel_id, genre) VALUES ($1, $2)", [novel.id, genre]);
-    }
-
-    // Commit transaction
-    await db.query("COMMIT");
-
-    // Log performance
-    const duration = Date.now() - start;
-    console.log(`Created novel ${novel.id} in ${duration}ms`);
-
-    // Return the created novel
-    res.status(201).json({
-      id: novel.id,
-      author: novel.author,
-      polishTitle: novel.polish_title,
-      originalTitle: novel.original_title,
-      yearPublished: novel.year_published,
-      description: novel.description,
-      isFavourite: novel.is_favourite,
-      genres,
-      createdAt: novel.created_at,
-    });
-  } catch (err) {
-    // Rollback transaction on error
-    await db.query("ROLLBACK");
-
-    console.error("Error creating novel:", err);
-    res.status(500).json({
-      error: "server_error",
-      message: "Failed to create novel",
-    });
-  }
-});
-
-// GET /api/novels/:id — Get a specific novel
-router.get("/novels/:id", async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    // Get novel
-    const novelResult = await db.query("SELECT * FROM novels WHERE id = $1", [id]);
-
-    if (novelResult.rows.length === 0) {
-      return res.status(404).json({
-        error: "not_found",
-        message: "Novel not found",
-      });
-    }
-
-    const novel = novelResult.rows[0];
-
-    // Get genres
-    const genresResult = await db.query("SELECT genre FROM novel_genres WHERE novel_id = $1", [id]);
-
-    const genres = genresResult.rows.map((row) => row.genre);
-
-    res.json({
-      id: novel.id,
-      author: novel.author,
-      polishTitle: novel.polish_title,
-      originalTitle: novel.original_title,
-      yearPublished: novel.year_published,
-      description: novel.description,
-      isFavourite: novel.is_favourite,
-      genres,
-      createdAt: novel.created_at,
-    });
-  } catch (err) {
-    console.error("Error fetching novel:", err);
-    res.status(500).json({
-      error: "server_error",
-      message: "Failed to fetch novel",
-    });
-  }
-});
-
-export default router;
-```
-
-#### Step 4: Wire Up the Routes in Main App
-
-Modify `app/server/src/index.js`:
-
-```javascript
-import express from "express";
-import cors from "cors";
-import novelsRouter from "./routes/novels.js";
-
-const app = express();
-const PORT = process.env.PORT || 3000;
-
-// Middleware
-app.use(cors()); // Allow frontend to call backend
-app.use(express.json()); // Parse JSON bodies
-
-// Health check
-app.get("/health", (req, res) => {
-  res.json({ status: "ok" });
-});
-
-// Mount routes
-app.use("/api", novelsRouter);
-
-// Error handler (must be last)
-app.use((err, req, res, next) => {
-  console.error("Unhandled error:", err);
-  res.status(500).json({
-    error: "server_error",
-    message: "An unexpected error occurred",
-  });
-});
-
-// Start server
-app.listen(PORT, () => {
-  console.log(`Server listening on port ${PORT}`);
-});
-```
-
-#### Step 5: Test with curl
-
-```bash
-# Create a novel
-curl -X POST http://localhost:3000/api/novels \
-  -H "Content-Type: application/json" \
-  -d '{
-    "author": "Stanisław Lem",
-    "polishTitle": "Solaris",
-    "originalTitle": "Solaris",
-    "yearPublished": 1961,
-    "genres": ["Science Fiction"],
-    "description": "A psychologist is sent to a space station orbiting a planet called Solaris.",
-    "isFavourite": true
-  }'
-
-# Should return 201 with the created novel including an ID
-
-# Get the novel (replace <ID> with the returned ID)
-curl http://localhost:3000/api/novels/<ID>
-
-# Try invalid data (missing author)
-curl -X POST http://localhost:3000/api/novels \
-  -H "Content-Type: application/json" \
-  -d '{
-    "polishTitle": "Test"
-  }'
-
-# Should return 400 with validation error
-```
-
-### What to Observe
-
-**In the terminal running the server:**
-
-- Watch for log messages showing requests
-- Note the timing (Created novel ... in XXms)
-
-**In PostgreSQL:**
-
-```bash
-psql noveltracker_dev
-
--- See the novels
-SELECT * FROM novels;
-
--- See the genres
-SELECT * FROM novel_genres;
-
--- See novels with their genres (JOIN)
-SELECT n.polish_title, ng.genre
-FROM novels n
-JOIN novel_genres ng ON n.id = ng.novel_id;
-
-\q
-```
-
-**Test the transaction:**
-
-```bash
-# Manually break the second INSERT to see rollback
-# Modify novels.js to have a syntax error in the genre INSERT
-# Try creating a novel — it should fail and not create the novel either
-```
-
-### Self-Check Questions
-
-1. **What is the difference between GET and POST?**
-   - Answer: GET retrieves data (read-only); POST creates new data
-
-2. **What are the four main SQL operations?**
-   - Answer: SELECT (read), INSERT (create), UPDATE (modify), DELETE (remove)
-
-3. **Why do we use $1, $2 in SQL queries instead of string concatenation?**
-   - Answer: To prevent SQL injection attacks; placeholders treat input as data, not code
-
-4. **What is a database transaction?**
-   - Answer: A group of queries that either all succeed or all fail (all-or-nothing)
-
-5. **Why do we have two tables (novels and novel_genres) instead of one?**
-   - Answer: One novel can have multiple genres; this avoids duplicating novel data
-
-6. **What HTTP status code should you return when creating a resource?**
-   - Answer: 201 Created
-
-7. **What is middleware in Express?**
-   - Answer: A function that runs before route handlers, used for parsing, logging, auth, etc.
-
----
-
-## Phase 2B: Monorepo Architecture — Managing Multiple Packages
-
----
-
-### Core Concepts
-
-#### What is a Monorepo?
-
-**Monorepo** = one repository containing multiple projects/packages.
-
-**NovelTracker is a monorepo:**
-
-```
-NovelTracker/
-├── package.json              (root - defines workspaces)
-├── node_modules/             (shared dependencies)
-├── app/
-│   ├── server/               (Express API - workspace 1)
-│   │   ├── package.json
-│   │   └── src/
-│   ├── client/               (React frontend - workspace 2)
-│   │   ├── package.json
-│   │   └── src/
-│   └── tests/                (E2E tests - workspace 3)
-│       ├── package.json
-│       └── e2e/
-```
-
-**vs Polyrepo** (separate repositories):
-
-```
-NovelTracker-server/     (repo 1)
-NovelTracker-client/     (repo 2)
-NovelTracker-tests/      (repo 3)
-```
-
-#### Monorepo vs Polyrepo
-
-| Aspect             | **Monorepo**                                 | **Polyrepo**                             |
-| ------------------ | -------------------------------------------- | ---------------------------------------- |
-| **Code sharing**   | Easy (import from sibling package)           | Hard (publish to npm or git submodule)   |
-| **Versioning**     | One version for all packages                 | Separate versions per repo               |
-| **CI/CD**          | One pipeline can test/deploy all             | Separate pipelines per repo              |
-| **Dependencies**   | Shared `node_modules/`                       | Duplicate dependencies                   |
-| **Coordination**   | Easy (atomic commits across packages)        | Hard (coordinate PRs across repos)       |
-| **Repo size**      | Large (all code in one place)                | Small (each repo focused)                |
-| **Access control** | All-or-nothing (one repo = one access level) | Granular (separate permissions per repo) |
-
-**Example: Atomic change across packages**
-
-Monorepo (easy):
-
-```bash
-# One commit changes both server and client
-git commit -am "Add genre filter: update API + UI"
-# Server route: /api/novels?genre=SciFi
-# Client component: <GenreFilter />
-```
-
-Polyrepo (hard):
-
-```bash
-# Two separate repos, two PRs, coordination needed
-# 1. Update server repo (PR #1)
-# 2. Wait for server deploy
-# 3. Update client repo (PR #2)
-# If server PR reverted, client breaks
-```
-
-#### Monorepo Tools
-
-| Tool                | Description                               | Best For                            |
-| ------------------- | ----------------------------------------- | ----------------------------------- |
-| **npm workspaces**  | Built into npm 7+                         | Simple projects (like NovelTracker) |
-| **Yarn workspaces** | Built into Yarn                           | Alternative to npm workspaces       |
-| **pnpm workspaces** | Fast, disk-efficient                      | Large monorepos (saves disk space)  |
-| **Turborepo**       | Smart caching, parallel builds            | Build optimization, speed           |
-| **Nx**              | Full toolkit with generators              | Enterprise monorepos (Google-scale) |
-| **Lerna**           | Legacy, mostly replaced by npm workspaces | Older projects                      |
-
-**NovelTracker uses npm workspaces** (simplest, built-in).
-
-### npm Workspaces Explained
-
-#### How It Works
-
-**Root package.json:**
-
-```json
-{
-  "name": "noveltracker",
-  "private": true,
-  "workspaces": ["app/server", "app/client", "app/tests"],
-  "scripts": {
-    "dev:server": "npm --workspace app/server run dev",
-    "dev:client": "npm --workspace app/client run dev",
-    "test": "npm --workspace app/tests run test"
-  },
-  "devDependencies": {
-    "eslint": "^8.0.0" // Shared across all workspaces
-  }
-}
-```
-
-**Workspace package.json (app/server/package.json):**
-
-```json
-{
-  "name": "@noveltracker/server",
-  "version": "1.0.0",
-  "type": "module",
-  "dependencies": {
-    "express": "^4.18.0",
-    "pg": "^8.11.0"
-  },
-  "scripts": {
-    "dev": "node src/index.js"
-  }
-}
-```
-
-**When you run `npm install` at the root:**
-
-1. npm reads `workspaces` field
-2. Installs dependencies for all three workspaces
-3. Creates **one shared** `node_modules/` at the root
-4. Links workspace dependencies
-
-**Result:**
-
-```
-NovelTracker/
-├── node_modules/
-│   ├── express/      (used by server)
-│   ├── react/        (used by client)
-│   ├── playwright/   (used by tests)
-│   └── eslint/       (shared by all)
-└── package-lock.json (single lockfile for entire repo)
-```
-
-#### Benefits of Shared node_modules
-
-**Without workspaces (polyrepo):**
-
-```
-server/node_modules/     (500 MB)
-  ├── express/
-  └── lodash/
-
-client/node_modules/     (800 MB)
-  ├── react/
-  └── lodash/            (duplicated!)
-
-tests/node_modules/      (200 MB)
-  └── playwright/
-
-Total: 1.5 GB (lodash installed 2x)
-```
-
-**With workspaces (monorepo):**
-
-```
-node_modules/            (1.0 GB)
-  ├── express/
-  ├── react/
-  ├── playwright/
-  └── lodash/            (shared, only 1 copy)
-
-Total: 1.0 GB (33% savings)
-```
-
-### Working with Workspaces
-
-#### Run Commands per Workspace
-
-```bash
-# Run a script in one workspace
-npm --workspace app/server run dev
-npm --workspace app/client run dev
-npm --workspace app/tests run test
-
-# Or use shortcuts (defined in root package.json)
-npm run dev:server
-npm run dev:client
-npm run test
-```
-
-#### Install Dependencies per Workspace
-
-```bash
-# Install in specific workspace
-npm install express --workspace app/server
-
-# Install in all workspaces
-npm install lodash --workspaces
-
-# Install in root (shared dev tool)
-npm install eslint --save-dev  # Available to all workspaces
-```
-
-#### Run Commands in All Workspaces
-
-```bash
-# Run "test" script in all workspaces
-npm run test --workspaces
-
-# Run "build" in all workspaces
-npm run build --workspaces
-
-# If one workspace doesn't have that script, use --if-present
-npm run build --workspaces --if-present
-```
-
-#### Link Between Workspaces (Internal Dependencies)
-
-If `app/client` needs code from `app/server`:
-
-**app/server/package.json:**
-
-```json
-{
-  "name": "@noveltracker/server",
-  "version": "1.0.0",
-  "exports": {
-    "./types": "./src/types.js"
-  }
-}
-```
-
-**app/client/package.json:**
-
-```json
-{
-  "name": "@noveltracker/client",
-  "dependencies": {
-    "@noveltracker/server": "*"
-  }
-}
-```
-
-**app/client/src/api.js:**
-
-```javascript
-import { NovelSchema } from "@noveltracker/server/types";
-
-// Now client can use server types
-```
-
-npm automatically symlinks `@noveltracker/server` to `../server/`.
-
-### Hands-On: Understand NovelTracker's Monorepo
-
-#### Step 1: Inspect Root package.json
-
-```bash
-cd /path/to/NovelTracker
-cat package.json
-```
-
-You'll see:
-
-```json
-{
-  "workspaces": ["app/server", "app/client", "app/tests"]
-}
-```
-
-This tells npm: "Treat these three directories as separate packages."
-
-#### Step 2: Inspect Workspace package.json Files
-
-```bash
-cat app/server/package.json
-cat app/client/package.json
-cat app/tests/package.json
-```
-
-Each has its own:
-
-- Name (`@noveltracker/server`, etc.)
-- Dependencies (Express vs React)
-- Scripts (`dev`, `build`, `test`)
-
-#### Step 3: See Where Dependencies Are Installed
-
-```bash
-# After npm install, check:
-ls node_modules/ | grep -E "express|react|playwright"
-
-# Output:
-# express      (server dependency)
-# react        (client dependency)
-# playwright   (tests dependency)
-
-# All in ONE shared folder
-```
-
-#### Step 4: Run Workspace Scripts
-
-```bash
-# Start server
-npm --workspace app/server run dev
-
-# Or use the root shortcut
-npm run dev:server
-
-# Start client (in another terminal)
-npm run dev:client
-
-# Run tests (in another terminal)
-npm run test:e2e
-```
-
-#### Step 5: Add a New Workspace
-
-Create a new package:
-
-```bash
-mkdir app/shared
-cd app/shared
-
-npm init -y
-
-# Edit package.json:
-{
-  "name": "@noveltracker/shared",
-  "version": "1.0.0",
-  "type": "module",
-  "exports": {
-    "./utils": "./src/utils.js"
-  }
-}
-```
-
-Create code:
-
-```bash
-mkdir src
-cat > src/utils.js << 'EOF'
-export function formatYear(year) {
-  return `Published: ${year}`;
-}
-EOF
-```
-
-Register workspace in root package.json:
-
-```json
-{
-  "workspaces": ["app/server", "app/client", "app/tests", "app/shared"]
-}
-```
-
-Reinstall to link:
-
-```bash
-npm install
-```
-
-Use in server:
-
-```javascript
-// app/server/src/routes.js
-import { formatYear } from "@noveltracker/shared/utils";
-
-app.get("/api/novels/:id", async (req, res) => {
-  const novel = await db.query("SELECT * FROM novels WHERE id = $1", [req.params.id]);
-  res.json({
-    ...novel,
-    yearFormatted: formatYear(novel.year_published),
-  });
-});
-```
-
-Use in client:
-
-```javascript
-// app/client/src/NovelCard.jsx
-import { formatYear } from "@noveltracker/shared/utils";
-
-export function NovelCard({ novel }) {
-  return <div>{formatYear(novel.yearPublished)}</div>;
-}
-```
-
-### Monorepo Best Practices
-
-#### 1. Shared Dependencies in Root
-
-```json
-// Root package.json
-{
-  "devDependencies": {
-    "eslint": "^8.0.0", // Shared linter
-    "prettier": "^3.0.0", // Shared formatter
-    "vitest": "^1.0.0" // Shared test runner
-  }
-}
-```
-
-All workspaces can use ESLint without installing separately.
-
-#### 2. Consistent Scripts Across Workspaces
-
-```json
-// Every workspace should have:
-{
-  "scripts": {
-    "dev": "...",
-    "build": "...",
-    "test": "...",
-    "lint": "eslint ."
-  }
-}
-```
-
-Then run across all:
-
-```bash
-npm run lint --workspaces
-npm run test --workspaces
-npm run build --workspaces
-```
-
-#### 3. Use Workspace Protocols for Internal Deps
-
-```json
-// app/client/package.json
-{
-  "dependencies": {
-    "@noveltracker/shared": "workspace:*"
-  }
-}
-```
-
-`workspace:*` means "use the local version, don't fetch from npm."
-
-#### 4. Single Lockfile (package-lock.json)
-
-- Keep one `package-lock.json` at the root
-- **Never** create `package-lock.json` inside workspaces
-- This ensures consistent dependency versions
-
-#### 5. Run Parallel with `npm-run-all`
-
-```bash
-npm install --save-dev npm-run-all
-
-# Root package.json
-{
-  "scripts": {
-    "dev": "npm-run-all --parallel dev:server dev:client",
-    "dev:server": "npm --workspace app/server run dev",
-    "dev:client": "npm --workspace app/client run dev"
-  }
-}
-
-# Start both server + client with one command:
-npm run dev
-```
-
-### Monorepo + Microservices (You Can Have Both!)
-
-**Monorepo ≠ Monolith**
-
-You can have:
-
-- **Monorepo + Monolith** (NovelTracker today: one repo, one app)
-- **Monorepo + Microservices** (Google, Uber: one repo, many services)
-- **Polyrepo + Microservices** (Amazon: separate repos per service)
-
-**Example: Monorepo with Microservices**
-
-```
-NovelTracker-Monorepo/
-├── package.json              (workspace root)
-├── services/
-│   ├── auth-service/         (microservice 1)
-│   │   ├── package.json
-│   │   └── src/
-│   ├── novel-service/        (microservice 2)
-│   │   ├── package.json
-│   │   └── src/
-│   ├── search-service/       (microservice 3)
-│   │   ├── package.json
-│   │   └── src/
-├── packages/
-│   ├── shared-types/         (shared code)
-│   │   ├── package.json
-│   │   └── src/
-│   └── shared-utils/
-│       ├── package.json
-│       └── src/
-├── apps/
-│   └── frontend/             (React app)
-│       ├── package.json
-│       └── src/
-```
-
-**Benefits:**
-
-- ✅ Each service is independent (microservice)
-- ✅ But all share code easily (monorepo)
-- ✅ One CI/CD pipeline can test all services
-- ✅ Atomic commits across services
-
-**Example: Shared code**
-
-```javascript
-// packages/shared-types/src/novel.js
-export const NovelSchema = z.object({
-  author: z.string(),
-  title: z.string(),
-  year: z.number().min(1000).max(9999),
-});
-
-// services/novel-service/src/routes.js
-import { NovelSchema } from "@noveltracker/shared-types";
-
-app.post("/novels", (req, res) => {
-  const novel = NovelSchema.parse(req.body); // Validation
-  // ...
-});
-
-// apps/frontend/src/api.js
-import { NovelSchema } from "@noveltracker/shared-types";
-
-export function createNovel(data) {
-  NovelSchema.parse(data); // Same validation on client
-  return fetch("/api/novels", { body: JSON.stringify(data) });
-}
-```
-
-**Google's monorepo:**
-
-- 2 billion lines of code
-- 9 million source files
-- 35,000 commits/day
-- 25,000 engineers
-- One repo, thousands of microservices
-
-### Advanced Monorepo Tools
-
-#### Turborepo — Smart Caching
-
-**Problem:**
-
-```bash
-npm run build --workspaces  # Rebuilds ALL packages every time
-# Even if only one package changed
-```
-
-**Solution: Turborepo**
-
-```bash
-npm install turbo --save-dev
-
-# turbo.json
-{
-  "pipeline": {
-    "build": {
-      "dependsOn": ["^build"],
-      "outputs": ["dist/**"]
-    },
-    "test": {
-      "dependsOn": ["build"]
-    }
-  }
-}
-
-# Run builds (only rebuilds changed packages)
-npx turbo run build
-
-# Second run: instant (cached)
-npx turbo run build
-```
-
-**Benefits:**
-
-- ✅ Caches build outputs
-- ✅ Only rebuilds what changed
-- ✅ Parallel execution (10x faster)
-- ✅ Remote caching (share cache across team)
-
-#### Nx — Enterprise Monorepo Toolkit
-
-**Features:**
-
-- Dependency graph visualization
-- Code generators (create new service from template)
-- Affected commands (only test what changed)
-- Distributed caching
-- Cloud integration
-
-**Example:**
-
-```bash
-# Install Nx
-npx create-nx-workspace@latest noveltracker-nx
-
-# Generate a new service
-nx generate @nx/node:application auth-service
-
-# Run only tests affected by changes
-nx affected:test
-
-# Visualize dependency graph
-nx graph
-```
-
-**When to use:**
-
-- Large team (>10 developers)
-- Many packages (>20)
-- Complex build dependencies
-
-**When NOT to use:**
-
-- Small projects (like NovelTracker)
-- Simple workspace (3-5 packages)
 
 ### Monorepo CI/CD
 
@@ -1680,12 +630,26 @@ function NovelForm() {
 
         <div className="form-group">
           <label htmlFor="polishTitle">Polish Title *</label>
-          <input type="text" id="polishTitle" name="polishTitle" value={formData.polishTitle} onChange={handleChange} required />
+          <input
+            type="text"
+            id="polishTitle"
+            name="polishTitle"
+            value={formData.polishTitle}
+            onChange={handleChange}
+            required
+          />
         </div>
 
         <div className="form-group">
           <label htmlFor="originalTitle">Original Title *</label>
-          <input type="text" id="originalTitle" name="originalTitle" value={formData.originalTitle} onChange={handleChange} required />
+          <input
+            type="text"
+            id="originalTitle"
+            name="originalTitle"
+            value={formData.originalTitle}
+            onChange={handleChange}
+            required
+          />
         </div>
 
         <div className="form-group">
@@ -1707,7 +671,11 @@ function NovelForm() {
           <div className="genre-list">
             {availableGenres.map((genre) => (
               <label key={genre} className="genre-checkbox">
-                <input type="checkbox" checked={formData.genres.includes(genre)} onChange={() => handleGenreToggle(genre)} />
+                <input
+                  type="checkbox"
+                  checked={formData.genres.includes(genre)}
+                  onChange={() => handleGenreToggle(genre)}
+                />
                 {genre}
               </label>
             ))}
@@ -3923,7 +2891,8 @@ Edit `app/client/src/components/NovelForm.jsx`:
 ```jsx
 // Find the "Mark as favourite" checkbox and add an icon
 <label className="checkbox-label">
-  <input type="checkbox" name="isFavourite" checked={formData.isFavourite} onChange={handleChange} />⭐ Mark as favourite
+  <input type="checkbox" name="isFavourite" checked={formData.isFavourite} onChange={handleChange} />⭐ Mark as
+  favourite
 </label>
 ```
 
@@ -4125,12 +3094,12 @@ that history a name that users can refer to. For example, three commits that add
 a form, connect it to an API, and add tests can all ship together as `0.2.0`.
 You don't need a new app version after every commit or a guide-only edit.
 
-| Piece | What it identifies | Example |
-| --- | --- | --- |
-| Git commit | The exact source snapshot | `a3f5e9c` |
-| Release version | The name users see for that release | `0.2.0` in `package.json` |
-| Git tag | The named marker that points to the release commit | `v0.2.0` points to `a3f5e9c` |
-| Build artifact | What you can actually install or run | A Docker image labeled `noveltracker-server:0.2.0` |
+| Piece           | What it identifies                                 | Example                                            |
+| --------------- | -------------------------------------------------- | -------------------------------------------------- |
+| Git commit      | The exact source snapshot                          | `a3f5e9c`                                          |
+| Release version | The name users see for that release                | `0.2.0` in `package.json`                          |
+| Git tag         | The named marker that points to the release commit | `v0.2.0` points to `a3f5e9c`                       |
+| Build artifact  | What you can actually install or run               | A Docker image labeled `noveltracker-server:0.2.0` |
 
 Start by deciding **what you release**. A web app can have one version for the
 whole product even if the frontend and backend live in separate packages.
@@ -4166,11 +3135,11 @@ do so. Changing a number or pushing a tag by itself doesn't update a running app
 public contract (such as the fields your API accepts), choose the highest bump
 needed by any change since the last release:
 
-| Bump | When to use it | NovelTracker example | From `1.2.3` |
-| --- | --- | --- | --- |
-| Patch | Backward-compatible bug fix | Fix the form rejecting `1000`, an already valid publication year | `1.2.4` |
-| Minor | Backward-compatible feature or deprecation | Add a novel list without changing how novels are created | `1.3.0` |
-| Major | Breaking change | Rename the required `titlePl` field in `POST /api/novels` without accepting the old name | `2.0.0` |
+| Bump  | When to use it                             | NovelTracker example                                                                     | From `1.2.3` |
+| ----- | ------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------ |
+| Patch | Backward-compatible bug fix                | Fix the form rejecting `1000`, an already valid publication year                         | `1.2.4`      |
+| Minor | Backward-compatible feature or deprecation | Add a novel list without changing how novels are created                                 | `1.3.0`      |
+| Major | Breaking change                            | Rename the required `titlePl` field in `POST /api/novels` without accepting the old name | `2.0.0`      |
 
 A minor bump resets the patch number to zero. A major bump resets both minor
 and patch to zero. A pre-release like `1.0.0-rc.1` comes before `1.0.0`.
@@ -7154,7 +6123,7 @@ async function uploadImage(file) {
       Key: key,
       Body: file.buffer,
       ContentType: file.mimetype,
-    }),
+    })
   );
 
   return `https://noveltracker-prod-images.s3.eu-central-1.amazonaws.com/${key}`;
@@ -9342,15 +8311,17 @@ router.post("/register", async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
 
     // Create user
-    const result = await db.query("INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email, created_at", [
-      email.toLowerCase(),
-      passwordHash,
-    ]);
+    const result = await db.query(
+      "INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email, created_at",
+      [email.toLowerCase(), passwordHash]
+    );
 
     const user = result.rows[0];
 
     // Create JWT token
-    const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+    const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, {
+      expiresIn: JWT_EXPIRES_IN,
+    });
 
     // Return user and token
     res.status(201).json({
@@ -9384,7 +8355,9 @@ router.post("/login", async (req, res) => {
     }
 
     // Find user
-    const result = await db.query("SELECT id, email, password_hash, created_at FROM users WHERE email = $1", [email.toLowerCase()]);
+    const result = await db.query("SELECT id, email, password_hash, created_at FROM users WHERE email = $1", [
+      email.toLowerCase(),
+    ]);
 
     if (result.rows.length === 0) {
       return res.status(401).json({
@@ -9406,7 +8379,9 @@ router.post("/login", async (req, res) => {
     }
 
     // Create JWT token
-    const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+    const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, {
+      expiresIn: JWT_EXPIRES_IN,
+    });
 
     // Return user and token
     res.json({
@@ -9571,7 +8546,7 @@ router.post("/novels", async (req, res) => {
         yearPublished,
         description || "",
         isFavourite || false,
-      ],
+      ]
     );
 
     // ... rest of the code
@@ -9591,7 +8566,7 @@ router.get("/novels", async (req, res) => {
        WHERE n.user_id = $1
        GROUP BY n.id
        ORDER BY n.created_at DESC`,
-      [req.userId],
+      [req.userId]
     );
 
     res.json(result.rows);
@@ -9786,7 +8761,9 @@ export function AuthProvider({ children }) {
     localStorage.removeItem("token");
   };
 
-  return <AuthContext.Provider value={{ user, token, loading, register, login, logout }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ user, token, loading, register, login, logout }}>{children}</AuthContext.Provider>
+  );
 }
 
 export function useAuth() {
@@ -9835,7 +8812,13 @@ function LoginForm() {
       <form onSubmit={handleSubmit}>
         <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
 
-        <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
 
         <button type="submit">{isRegister ? "Register" : "Login"}</button>
       </form>
@@ -9966,6 +8949,8 @@ const response = await fetch('http://localhost:3000/api/novels', {
 
 ---
 
+> **New to Kubernetes?** Start with [Argo CD, Pods, and Scaling to Zero](#argo-cd-pods-and-scaling-to-zero) for a walkthrough of one NovelTracker API. No cluster is needed to follow along.
+
 ### Core Concepts
 
 #### What is Kubernetes (k8s)?
@@ -9984,11 +8969,11 @@ const response = await fetch('http://localhost:3000/api/novels', {
 
 **What Kubernetes does:**
 
-1. **Scheduling** — decides which server runs which container
-2. **Scaling** — adds/removes containers based on load
-3. **Self-healing** — restarts crashed containers
+1. **Scheduling** — decides which node runs each Pod
+2. **Scaling** — adds or removes Pods to match a desired count; an autoscaler can change that count based on demand
+3. **Self-healing** — restarts failed containers or replaces lost Pods when a controller expects them to be running
 4. **Load balancing** — distributes traffic
-5. **Rolling updates** — deploys new versions without downtime
+5. **Rolling updates** — gradually replaces old Pods with new ones so ready Pods can keep serving during an update
 6. **Service discovery** — containers find each other by name
 
 **When to use Kubernetes:**
@@ -10589,7 +9574,7 @@ kubectl set image deployment/noveltracker-server server=your-dockerhub-username/
 # Watch the rollout
 kubectl rollout status deployment/noveltracker-server -n noveltracker
 
-# Kubernetes replaces pods one-by-one (zero downtime!)
+# Kubernetes gradually replaces the old Pods with the new version.
 ```
 
 ### What to Observe
@@ -10598,7 +9583,7 @@ kubectl rollout status deployment/noveltracker-server -n noveltracker
 
 - 3 pods running
 - Delete one → Kubernetes creates a new one
-- Always 3 running (self-healing)
+- Kubernetes works back toward 3 replicas; a replacement takes time to become Ready.
 
 **Load Balancing:**
 
@@ -10615,7 +9600,7 @@ kubectl rollout status deployment/noveltracker-server -n noveltracker
 - New version deployed
 - Old pods terminated one-by-one
 - New pods created one-by-one
-- Zero downtime
+- Traffic can continue during a rollout if enough Ready Pods remain available.
 
 **Resource Limits:**
 
@@ -10640,7 +9625,7 @@ kubectl rollout status deployment/noveltracker-server -n noveltracker
    - Answer: Kubernetes automatically creates a new one to maintain desired replicas
 
 6. **What is a rolling update?**
-   - Answer: Gradually replacing old pods with new ones, ensuring zero downtime
+   - Answer: Gradually replacing old Pods with new ones, aiming to keep the service available during the update.
 
 ### Traefik as Kubernetes Ingress Controller
 
@@ -11451,7 +10436,7 @@ helm push my-chart-1.0.0.tgz oci://registry
 replicas: 3
 
 # Good (configurable):
-replicas: {{ .Values.replicaCount }}
+replicas: { { .Values.replicaCount } }
 ```
 
 **2. Provide sensible defaults in `values.yaml`**
@@ -12203,6 +11188,136 @@ terraform destroy -target=aws_instance.server
 
 ---
 
+### Argo CD, Pods, and Scaling to Zero
+
+This example imagines NovelTracker running in Kubernetes. You do not need a
+cluster to follow it, and the repository does not ship this setup.
+
+#### Who does what?
+
+**Kubernetes runs the app. Argo CD keeps its Kubernetes configuration in sync
+with Git.** An Argo CD `Application` tells it what to read (a repo, revision,
+and folder) and where to apply it (a cluster and namespace). A namespace
+groups resources; a node is a machine in the cluster that runs Pods.
+In this setup Jenkins could build and publish a [versioned image](#how-software-versioning-works);
+Argo CD applies the configuration that says which image Kubernetes should run.
+
+| Object     | Its job in this example                                                                                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pod        | One running instance of the API. A Pod is the unit Kubernetes schedules and can contain one or more containers.                                      |
+| Deployment | The Pod template (including which image to run) and desired number of copies, `spec.replicas`. It also manages rollouts when the template changes.   |
+| ReplicaSet | Keeps the requested number of Pods for one version of the template. The Deployment manages it; you normally edit the Deployment, not the ReplicaSet. |
+| Service    | Gives clients a stable name and port and routes to matching Pods. It does not create Pods.                                                           |
+| Ingress    | Optional HTTP routing by hostname or path to a Service. It needs an ingress controller to make those rules work.                                     |
+
+The Argo CD resource tree for the API might look like this:
+
+```text
+Application: noveltracker-dev
+  Deployment: dev-noveltracker-server
+    ReplicaSet: dev-noveltracker-server-<template-hash>
+      Pod: ...-aaa
+      Pod: ...-bbb
+  Service: dev-noveltracker-server
+```
+
+Those two Pods are the two **replicas**. If one disappears while the desired
+count is `2`, Kubernetes creates a replacement, even without a Git change.
+The new Pod can have a different name and IP. More replicas can share traffic
+and leave another copy running if one fails, but Kubernetes may place both on
+the same node. An old ReplicaSet may stay at zero after a rollout so Kubernetes
+can roll back to its template.
+
+**Argo CD's own Pods are separate.** Typically in the `argocd` namespace,
+`argocd-server` serves the UI and API, `argocd-repo-server` reads Git and
+generates manifests, and `argocd-application-controller` compares and syncs
+them. They are not the NovelTracker replicas. If the Argo CD controller stops,
+Kubernetes still maintains the last applied Deployment; Git changes stop being
+applied by Argo CD until the controller is back.
+
+#### Follow a request
+
+```text
+Browser -> Ingress (if configured) -> Service -> one Ready API Pod
+```
+
+The `dev-noveltracker-server` Service can listen on `port: 80` and send traffic
+to `targetPort: 3000`, where Express listens. Its **selector** matches Pod
+labels, such as `app: noveltracker-server`. Kubernetes keeps track of those
+destinations in objects called EndpointSlices, and the Service normally routes
+to Pods marked **Ready**. A readiness probe can check whether a Pod is ready to
+serve; a container can be running but not ready yet.
+
+The default Service type, `ClusterIP`, is for traffic within the cluster. A
+`NodePort` exposes a port on the nodes. A `LoadBalancer` Service requests a load
+balancer from the platform. Argo CD is not on the app's request path in any of
+these setups.
+
+#### Scale from two to zero and back
+
+For this example, assume **no autoscaler** is managing the API. Change
+`spec.replicas` from `2` to `0` in the Deployment manifest in Git. If you use
+the dev Kustomize overlay below, change its replica `count` instead, because
+that setting produces the final Deployment manifest. Commit the change and
+either click **Sync** in Argo CD or let automatic sync apply it if enabled.
+
+| Desired replicas | What Kubernetes does after the change settles                               | What clients see                                                               |
+| ---------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `2`              | The Deployment shows `2/2` Ready when both Pods can serve.                  | The Service has two ready destinations.                                        |
+| `0`              | Kubernetes terminates the API Pods. The Deployment and Service still exist. | The same Service name has no ready destination. Requests cannot reach the API. |
+| Back to `2`      | Kubernetes starts new Pods. They need time to start and become Ready.       | Traffic can resume as soon as a Pod is Ready. The Service name is unchanged.   |
+
+Deleting one Pod and setting replicas to zero are different: the first gets
+you a replacement, while the second changes the desired count. Scaling the
+API to zero does not delete a separate PostgreSQL database or the novels
+persisted there. Anything held only in the API Pods' memory is lost. Nodes,
+storage, or a load balancer may still cost money. The replica change also
+doesn't change which image the Deployment is configured to run.
+
+`kubectl scale` changes the live cluster, not Git. If Git still says `2` and
+[automatic sync with self-heal](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/#automatic-self-healing)
+is enabled for that Deployment, Argo CD can put it back to `2`. Make the
+change in Git if you want it to persist in this fixed-replica setup.
+
+#### Can it wake up automatically?
+
+A normal Kubernetes Service does not queue requests or wake Pods. A
+[Horizontal Pod Autoscaler (HPA)](#auto-scaling-in-kubernetes) can change
+the number of Pods as demand changes, but a CPU-based HPA normally keeps at
+least one Pod running and cannot wake an app by measuring CPU on zero Pods.
+
+- **Background worker:** [KEDA](https://keda.sh/docs/latest/concepts/scaling-deployments/) can watch a queue even when no workers are running and start a worker when work arrives.
+- **HTTP app:** [Knative Serving](https://knative.dev/docs/serving/autoscaling/scale-to-zero/) is one option that can receive traffic while the app is at zero and hold a request while a Pod starts. That wait is a **cold start**.
+
+For an API that must answer at any time, start by keeping at least one Pod
+running. If you add an autoscaler, keep its policy in Git and let it manage
+the replica count instead of having Argo CD repeatedly enforce a fixed count.
+Adding Pods is not the same as adding nodes; the cluster needs room to run them.
+
+#### Tell sync, health, and traffic apart
+
+**Synced** means the managed configuration matches what Argo CD expects.
+**Healthy** means the resources pass Argo CD's health checks, not that a user
+can make a request. A Deployment can be `Synced` and `Healthy` at `0/0` if
+zero is what Git asks for.
+
+If you later have this example running in a learning cluster, these are
+read-only checks:
+
+```bash
+kubectl -n noveltracker get deployments,replicasets,pods,services
+kubectl -n noveltracker get endpointslices \
+  -l kubernetes.io/service-name=dev-noveltracker-server -o yaml
+kubectl -n argocd get pods
+```
+
+Compare the Deployment's desired and ready counts, then look for ready
+endpoints. If there are Pods but no ready endpoints, check the Service's
+selector, the Pods' labels, and whether the Pods are Ready.
+
+See [Key Kubernetes Objects](#key-kubernetes-objects) for full YAML examples
+and [Sync Strategies](#sync-strategies) for Argo CD's sync options.
+
 ### Core Concepts
 
 #### What is GitOps?
@@ -12239,37 +11354,24 @@ Benefits: Git history = deployment history. Declarative. Auditable.
 **How it works:**
 
 1. You push Kubernetes manifests to Git
-2. ArgoCD polls Git every 3 minutes (or webhook)
+2. Argo CD checks Git periodically or on a webhook notification
 3. ArgoCD compares Git (desired) vs Kubernetes (actual)
-4. If different, ArgoCD syncs (applies changes)
-5. If manual changes in Kubernetes, ArgoCD reverts them
-
-**Example workflow:**
-
-```bash
-# Change replicas in Git
-sed -i 's/replicas: 3/replicas: 5/' k8s/server-deployment.yaml
-git commit -m "Scale to 5 replicas"
-git push
-
-# ArgoCD detects change (within 3 minutes)
-# ArgoCD applies change to Kubernetes
-# 2 new pods are created automatically
-```
+4. If different, Argo CD shows `OutOfSync`. Sync manually or enable automatic sync to apply changes.
+5. If automatic sync and self-heal are enabled, Argo CD also acts on drift that starts in the live cluster.
 
 **Benefits:**
 
 - **Audit trail** — git log shows who changed what
 - **Easy rollback** — git revert + ArgoCD syncs
 - **Consistency** — multiple clusters stay in sync
-- **Self-healing** — manual changes are reverted
+- **Self-healing** — can correct live changes that disagree with Git
 - **Preview** — see diff before syncing
 
 #### ArgoCD Architecture
 
 **Components:**
 
-**Application** — represents one Git repo deployed to one cluster
+**Application** — identifies a manifest source and its deployment destination
 **Project** — groups applications
 **Repo Server** — clones Git repos
 **Application Controller** — syncs applications
@@ -12283,10 +11385,10 @@ git push
 
 **Health states:**
 
-- **Healthy** — all pods running ✅
+- **Healthy** — resources pass Argo CD's health checks; this does not verify that a request succeeds
 - **Progressing** — deployment in progress 🔄
-- **Degraded** — some pods failing ❌
-- **Suspended** — intentionally stopped ⏸️
+- **Degraded** — a resource reports an unhealthy condition
+- **Suspended** — a resource is deliberately paused or suspended, not the same as having zero replicas
 
 #### Sync Strategies
 
@@ -12472,13 +11574,10 @@ spec:
       selfHeal: true # Revert manual changes
     syncOptions:
       - CreateNamespace=true
-
-  ignoreDifferences:
-    - group: apps
-      kind: Deployment
-      jsonPointers:
-        - /spec/replicas # Ignore if HPA changes replicas
 ```
+
+This example tracks the fixed replica count in Git. Do not ignore replica
+differences in a lab that changes the count in Git and tests self-heal.
 
 Apply:
 
@@ -12506,8 +11605,8 @@ argocd app get noveltracker-dev
 # Sync Status:        Synced to main (abc123)
 # Health Status:      Healthy
 
-# Watch sync in real-time
-argocd app sync noveltracker-dev --watch
+# Wait for sync and health without triggering a sync
+argocd app wait noveltracker-dev --sync --health --timeout 180
 ```
 
 **In UI:**
@@ -12518,22 +11617,18 @@ argocd app sync noveltracker-dev --watch
 
 #### Step 6: Make a Change via Git
 
-```bash
-# Change replicas
-sed -i 's/count: 1/count: 2/' k8s/overlays/dev/kustomization.yaml
+In `k8s/overlays/dev/kustomization.yaml`, change the API's replica `count`
+from `1` to `2`.
 
+```bash
 # Commit and push
 git add k8s/overlays/dev/kustomization.yaml
 git commit -m "Scale dev to 2 replicas"
 git push origin main
 
-# ArgoCD detects change within 3 minutes
-# Or manually refresh:
-argocd app sync noveltracker-dev
-
-# Check pods
-kubectl get pods -n noveltracker
-# Now shows 2 pods instead of 1
+# After Argo CD has synced the new revision, check the API Deployment
+kubectl -n noveltracker get deployment dev-noveltracker-server
+# READY becomes 2/2 when both Pods are ready
 ```
 
 #### Step 7: Rollback via Git
@@ -12549,16 +11644,15 @@ git push origin main
 
 #### Step 8: Test Self-Heal
 
+Use only a disposable dev cluster with the `selfHeal: true` policy from
+Step 4. Do not click **Sync** for this test; watch Argo CD handle the drift.
+
 ```bash
-# Manually scale (breaking GitOps)
-kubectl scale deployment dev-noveltracker-server --replicas=10 -n noveltracker
+# Change the live count without changing Git
+kubectl -n noveltracker scale deployment dev-noveltracker-server --replicas=3
 
-# Wait 3 minutes (or trigger sync)
-argocd app sync noveltracker-dev
-
-# ArgoCD reverts to 2 replicas (from Git)
-kubectl get pods -n noveltracker
-# Back to 2 pods
+# The Deployment returns to the count in Git (1 if you did Step 7)
+kubectl -n noveltracker get deployment dev-noveltracker-server --watch
 ```
 
 #### Step 9: Create Production Application
@@ -12582,11 +11676,8 @@ spec:
     namespace: noveltracker-prod
 
   syncPolicy:
-    automated:
-      prune: false # Manual delete in prod
-      selfHeal: false # Manual changes allowed in prod
     syncOptions:
-      - CreateNamespace=true
+      - CreateNamespace=true # No automated policy: sync manually
 ```
 
 **Production workflow:**
@@ -12614,13 +11705,12 @@ spec:
 
 **Self-healing:**
 
-- Manual changes are reverted
-- System always matches Git
+- With automatic sync and self-heal enabled, Argo CD can reapply the Git configuration when the live settings drift.
 
 **Visual feedback:**
 
 - ArgoCD UI shows resource graph
-- See dependencies (Service → Deployment → Pods)
+- Follow the Deployment to its ReplicaSets and Pods; the Service selects Pods independently by label.
 - Health status at a glance
 
 **Rollback:**
@@ -12684,13 +11774,13 @@ data:
    - Answer: Using Git as the single source of truth for infrastructure; changes go through Git, not kubectl
 
 2. **What does ArgoCD do?**
-   - Answer: Watches Git repos and syncs changes to Kubernetes automatically
+   - Answer: Compares desired configuration to the cluster and applies it on a manual or automatic sync.
 
 3. **What is the difference between synced and healthy?**
-   - Answer: Synced = Git matches Kubernetes; Healthy = all pods are running
+   - Answer: Synced describes configuration; Healthy describes Argo CD's resource checks. Neither guarantees the API is reachable.
 
 4. **What is self-heal?**
-   - Answer: ArgoCD reverts manual changes to match Git
+   - Answer: An option to reapply the desired configuration when live settings drift from Git.
 
 5. **Why use Git tags for production?**
    - Answer: Specific versions are more stable than tracking main/master branch
@@ -12947,7 +12037,7 @@ app.use((req, res, next) => {
         path: req.route?.path || req.path,
         status: res.statusCode,
       },
-      duration,
+      duration
     );
   });
 
@@ -15162,7 +14252,9 @@ async function authenticate(req, res, next) {
     return res.status(401).json({ error: "No token" });
   }
 
-  const response = await axios.post("http://auth-service:3001/verify-token", { token });
+  const response = await axios.post("http://auth-service:3001/verify-token", {
+    token,
+  });
   if (!response.data.valid) {
     return res.status(401).json({ error: "Invalid token" });
   }
@@ -15178,12 +14270,10 @@ app.get("/novels", authenticate, async (req, res) => {
 
 app.post("/novels", authenticate, async (req, res) => {
   const { author, title, year } = req.body;
-  const result = await db.query("INSERT INTO novels (user_id, author, polish_title, year_published) VALUES ($1, $2, $3, $4) RETURNING *", [
-    req.userId,
-    author,
-    title,
-    year,
-  ]);
+  const result = await db.query(
+    "INSERT INTO novels (user_id, author, polish_title, year_published) VALUES ($1, $2, $3, $4) RETURNING *",
+    [req.userId, author, title, year]
+  );
 
   // Publish event (async)
   await publishEvent("novel.created", result.rows[0]);
@@ -15209,7 +14299,7 @@ app.use(
   createProxyMiddleware({
     target: "http://auth-service:3001",
     pathRewrite: { "^/api/auth": "" },
-  }),
+  })
 );
 
 // Proxy to Novel Service
@@ -15218,7 +14308,7 @@ app.use(
   createProxyMiddleware({
     target: "http://novel-service:3002",
     pathRewrite: { "^/api/novels": "/novels" },
-  }),
+  })
 );
 
 app.listen(8080);
@@ -15289,81 +14379,110 @@ curl -X GET http://localhost:8080/api/novels \
 | **Performance** (network latency)                       | gRPC instead of REST, caching                     |
 | **Security** (service-to-service auth)                  | mTLS, service mesh, JWT                           |
 
-#### What is Redis?
+#### Redis and KeyDB
 
-**Redis** = in-memory key-value store (like a super-fast dictionary in RAM).
+**[Redis](https://redis.io/docs/latest/)** is a data store that normally serves
+data from RAM. Think of it as a shared dictionary: you look up a value by
+its key, such as `novel:123`. Unlike a JavaScript `Map` inside one Express
+process, Redis is a separate server that several API Pods can talk to. It can
+store more than plain strings, including counters, hashes, sets, and lists.
 
-**Use cases:**
+**[KeyDB](https://github.com/Snapchat/KeyDB)** started as a fork of Redis: it
+began with the same code and developed separately. It speaks the Redis
+protocol, so many Redis clients can use KeyDB for common commands like `GET`
+and `SET`. KeyDB emphasizes using multiple threads to handle client work and
+offers an active-replication mode in which more than one server can accept
+writes. That does not make it automatically faster or compatible with every
+Redis version, command, or module. Before switching, check the support and
+release history, test your exact client and commands, and measure your workload.
+For a shared cache, you would normally pick one or the other, not run both.
 
-**1. Caching:**
+##### What would you use them for?
 
-```
-User requests novel → Check Redis → Found → Return (fast!)
-                                  → Not found → Query PostgreSQL → Cache in Redis → Return
-```
+- **Cache:** Keep a short-lived copy of a frequently read result so it does not need to be queried or computed every time.
+- **Sessions:** Store login session state where all API Pods can read it. Losing that state may sign users out; it is not the same as losing a disposable cache.
+- **Rate limits:** Keep one shared request counter instead of a different counter in each API Pod.
+- **Live features:** Keep a sorted leaderboard or send live notifications with Pub/Sub. Pub/Sub does not replay missed messages to disconnected subscribers.
 
-**2. Session storage:**
+##### Follow a NovelTracker read
 
-```
-User logs in → Store session in Redis → Fast session lookups
-```
+**PostgreSQL stays the source of truth for novels.** Imagine a future read
+endpoint for a popular novel. Express can use the same cache pattern with Redis
+or KeyDB. It is called **cache-aside** because Express manages the lookup:
 
-**3. Rate limiting:**
+1. **First read (miss):** No copy is cached. Read the novel from PostgreSQL and put a copy in the cache with a **TTL** (time to live), such as 30 seconds.
+2. **Next read (hit):** If the copy is still cached, any API Pod can use it without running that database query again.
+3. **After a change:** Commit the new data in PostgreSQL, then delete the old cached copy. This is **invalidation**. The next read can cache the new value. A TTL limits how long a stale entry can linger if invalidation fails; it does not guarantee fresh results.
 
-```
-Request from IP → Increment counter in Redis → Check if > limit → Block if exceeded
-```
+A key can also disappear early through **eviction**, which is when the store
+frees space according to its memory policy. **Persistence** is separate:
+Redis and KeyDB can save snapshots (RDB) or log writes (AOF) for recovery
+after a restart. Those options do not make expired keys permanent or replace
+backups. An optional read cache should use short timeouts and let the app read
+from PostgreSQL if the cache is unavailable.
 
-**4. Real-time data:**
+If you [scale the API Pods to zero](#argo-cd-pods-and-scaling-to-zero), their
+in-process memory disappears, but a separate Redis or KeyDB server is not
+stopped by that action. New API Pods can still share whatever entries have not
+expired or been evicted. Simply running two cache Pods behind one Kubernetes
+Service does not make them share keys; replication is a separate setup.
 
-```
-Leaderboards, counters, pub/sub messaging
-```
+For NovelTracker today, **PostgreSQL alone is enough**. Novel creation is a
+write, and the read endpoints used in this example are deferred. Add a cache
+only when measurements show repeated reads or calculations worth avoiding.
 
-**Redis data types:**
+##### Try a few commands
+
+Run these from your shell against a disposable local Redis instance. If you
+are using a local KeyDB instance instead, replace `redis-cli` with `keydb-cli`.
+NovelTracker does not need to be running.
 
 **String:**
 
 ```bash
-SET user:123:name "John"
-GET user:123:name  # Returns: "John"
+redis-cli SET user:123:name "John"
+redis-cli GET user:123:name  # Returns: "John"
 ```
 
 **Hash:**
 
 ```bash
-HSET novel:123 title "Solaris" author "Stanisław Lem"
-HGET novel:123 title  # Returns: "Solaris"
-HGETALL novel:123     # Returns: {title: "Solaris", author: "Stanisław Lem"}
+redis-cli HSET novel:123 title "Solaris" author "Stanisław Lem"
+redis-cli HGET novel:123 title  # Returns: "Solaris"
+redis-cli HGETALL novel:123     # Returns all field/value pairs
 ```
 
 **List:**
 
 ```bash
-LPUSH queue:jobs "process-image" "send-email"
-RPOP queue:jobs  # Returns: "send-email" (FIFO queue)
+redis-cli LPUSH queue:jobs "process-image" "send-email"
+redis-cli RPOP queue:jobs  # Returns the first job pushed: "process-image"
 ```
 
 **Set:**
 
 ```bash
-SADD user:123:genres "SciFi" "Fantasy"
-SMEMBERS user:123:genres  # Returns: ["SciFi", "Fantasy"]
+redis-cli SADD user:123:genres "SciFi" "Fantasy"
+redis-cli SMEMBERS user:123:genres  # Returns both genres in no guaranteed order
 ```
 
 **Sorted Set:**
 
 ```bash
-ZADD leaderboard 1000 "user1" 500 "user2"
-ZRANGE leaderboard 0 9  # Top 10
+redis-cli ZADD leaderboard 1000 "user1" 500 "user2"
+redis-cli ZREVRANGE leaderboard 0 9  # Highest scores first
 ```
 
 **TTL (Time-To-Live):**
 
 ```bash
-SET session:abc123 "user-data" EX 3600  # Expires in 1 hour
-TTL session:abc123  # Returns: seconds remaining
+redis-cli SET learn:novel:123 "Solaris" EX 30
+redis-cli GET learn:novel:123  # "Solaris" before expiry
+redis-cli TTL learn:novel:123  # Seconds until expiry
 ```
+
+After 30 seconds, repeat `redis-cli GET learn:novel:123`. The key is absent:
+this is a cache miss. No PostgreSQL data was touched.
 
 #### WebSockets
 
@@ -15407,6 +14526,11 @@ Server: 101 Switching Protocols
 
 ### Hands-On Task 1: Add Redis Caching
 
+This is a separate practice exercise, not part of NovelTracker's current
+setup. It assumes a running local Redis instance, authentication, and novel
+read, update, and delete endpoints. The simple example depends on Redis being
+available; it does not implement the fallback described above.
+
 #### Step 1: Install Redis
 
 ```bash
@@ -15415,7 +14539,7 @@ brew install redis
 brew services start redis
 
 # Or Docker
-docker run -d --name redis -p 6379:6379 redis:alpine
+docker run -d --name redis -p 127.0.0.1:6379:6379 redis:alpine
 
 # Test
 redis-cli ping
@@ -15442,24 +14566,24 @@ client.on("connect", () => console.log("Connected to Redis"));
 
 await client.connect();
 
-// Cache a novel
-export async function cacheNovel(id, novel) {
-  const key = `novel:${id}`;
+// Scope private entries to the authenticated user.
+export async function cacheNovel(userId, id, novel) {
+  const key = `user:${userId}:novel:${id}`;
   await client.set(key, JSON.stringify(novel), {
     EX: 3600, // Expire after 1 hour
   });
 }
 
 // Get cached novel
-export async function getCachedNovel(id) {
-  const key = `novel:${id}`;
+export async function getCachedNovel(userId, id) {
+  const key = `user:${userId}:novel:${id}`;
   const cached = await client.get(key);
   return cached ? JSON.parse(cached) : null;
 }
 
 // Invalidate cache
-export async function invalidateNovelCache(id) {
-  const key = `novel:${id}`;
+export async function invalidateNovelCache(userId, id) {
+  const key = `user:${userId}:novel:${id}`;
   await client.del(key);
 }
 
@@ -15485,7 +14609,7 @@ router.get("/novels/:id", requireAuth, async (req, res) => {
     const { id } = req.params;
 
     // Try cache first
-    let novel = await getCachedNovel(id);
+    let novel = await getCachedNovel(req.userId, id);
 
     if (novel) {
       console.log("Cache HIT for novel", id);
@@ -15507,7 +14631,7 @@ router.get("/novels/:id", requireAuth, async (req, res) => {
     novel = result.rows[0];
 
     // Store in cache
-    await cacheNovel(id, novel);
+    await cacheNovel(req.userId, id, novel);
 
     res.json(novel);
   } catch (err) {
@@ -15524,8 +14648,8 @@ router.put("/novels/:id", requireAuth, async (req, res) => {
   try {
     // ... update logic ...
 
-    // Invalidate cache
-    await invalidateNovelCache(req.params.id);
+    // Invalidate after the database change succeeds.
+    await invalidateNovelCache(req.userId, req.params.id);
     await invalidateUserNovelsCache(req.userId);
 
     res.json(updatedNovel);
@@ -15539,8 +14663,8 @@ router.delete("/novels/:id", requireAuth, async (req, res) => {
   try {
     // ... delete logic ...
 
-    // Invalidate cache
-    await invalidateNovelCache(req.params.id);
+    // Invalidate after the database change succeeds.
+    await invalidateNovelCache(req.userId, req.params.id);
     await invalidateUserNovelsCache(req.userId);
 
     res.status(204).send();
@@ -15552,25 +14676,21 @@ router.delete("/novels/:id", requireAuth, async (req, res) => {
 
 #### Step 4: Test Caching
 
-```bash
-# Terminal 1: Watch Redis
-redis-cli MONITOR
+Set `TOKEN`, `USER_ID`, and `NOVEL_ID` for an authenticated test user and a
+novel they own that has not been cached yet.
 
-# Terminal 2: Make requests
+```bash
 # First request (cache miss)
-curl http://localhost:3000/api/novels/123
-# Server logs: "Cache MISS for novel 123"
-# Redis shows: SET novel:123 ...
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:3000/api/novels/$NOVEL_ID"
+# Server logs: "Cache MISS for novel ..."
 
 # Second request (cache hit)
-curl http://localhost:3000/api/novels/123
-# Server logs: "Cache HIT for novel 123"
-# Redis shows: GET novel:123
-# Much faster!
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:3000/api/novels/$NOVEL_ID"
+# Server logs: "Cache HIT for novel ..."
 
 # Check TTL
-redis-cli TTL novel:123
-# Returns: seconds remaining (< 3600)
+redis-cli TTL "user:$USER_ID:novel:$NOVEL_ID"
+# Returns: seconds remaining (up to 3600)
 ```
 
 #### Step 5: Rate Limiting with Redis
@@ -15704,11 +14824,10 @@ io.on("connection", (socket) => {
 
     try {
       // Save to database
-      const result = await db.queryWrite("INSERT INTO comments (novel_id, user_id, text) VALUES ($1, $2, $3) RETURNING *", [
-        novelId,
-        socket.userId,
-        text,
-      ]);
+      const result = await db.queryWrite(
+        "INSERT INTO comments (novel_id, user_id, text) VALUES ($1, $2, $3) RETURNING *",
+        [novelId, socket.userId, text]
+      );
 
       const comment = result.rows[0];
 
@@ -16499,8 +15618,8 @@ channel.sendToQueue(
       to: "user@example.com",
       subject: "Welcome!",
       body: "Thanks for signing up",
-    }),
-  ),
+    })
+  )
 );
 ```
 
@@ -16749,7 +15868,11 @@ router.post("/novels", async (req, res) => {
   // ... existing code ...
 
   // Queue email notification (non-blocking!)
-  await queueEmail("admin@noveltracker.com", "New Novel Added", `A new novel was added: ${novel.polish_title} by ${novel.author}`);
+  await queueEmail(
+    "admin@noveltracker.com",
+    "New Novel Added",
+    `A new novel was added: ${novel.polish_title} by ${novel.author}`
+  );
 
   res.status(201).json(novel);
 });
@@ -17368,7 +16491,7 @@ db.posts.find({ tags: "tech" });
 // Update
 db.posts.updateOne(
   { _id: ObjectId("...") },
-  { $inc: { views: 1 } }, // Increment views
+  { $inc: { views: 1 } } // Increment views
 );
 
 // Delete
@@ -17475,7 +16598,7 @@ await client.send(
       name: { S: "John Doe" },
       email: { S: "john@example.com" },
     },
-  }),
+  })
 );
 
 // Get item
@@ -17483,7 +16606,7 @@ const result = await client.send(
   new GetItemCommand({
     TableName: "Users",
     Key: { user_id: { S: "u001" } },
-  }),
+  })
 );
 ```
 
@@ -18201,7 +17324,7 @@ app.use(
       includeSubDomains: true,
       preload: true,
     },
-  }),
+  })
 );
 ```
 
@@ -18224,7 +17347,7 @@ app.use(
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
-  }),
+  })
 );
 ```
 

@@ -16,11 +16,11 @@
 // Run: node app/tests/e2e/fixtures/images/generate-fixtures.mjs
 // It is idempotent and is wired into the app/tests pretest:* scripts.
 
-import { deflateSync } from 'node:zlib';
-import { randomBytes } from 'node:crypto';
-import { writeFileSync, mkdirSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { deflateSync } from "node:zlib";
+import { randomBytes } from "node:crypto";
+import { writeFileSync, mkdirSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -58,7 +58,7 @@ const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0
 function pngChunk(type, data) {
   const length = Buffer.alloc(4);
   length.writeUInt32BE(data.length, 0);
-  const typeBuf = Buffer.from(type, 'latin1');
+  const typeBuf = Buffer.from(type, "latin1");
   const crcBuf = Buffer.alloc(4);
   crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
   return Buffer.concat([length, typeBuf, data, crcBuf]);
@@ -88,11 +88,11 @@ function buildPng(width, height, [r, g, b]) {
     }
   }
 
-  const iend = pngChunk('IEND', Buffer.alloc(0));
+  const iend = pngChunk("IEND", Buffer.alloc(0));
   const body = Buffer.concat([
     PNG_SIGNATURE,
-    pngChunk('IHDR', ihdr),
-    pngChunk('IDAT', deflateSync(raw)),
+    pngChunk("IHDR", ihdr),
+    pngChunk("IDAT", deflateSync(raw)),
     // IEND is appended by the caller (padding PNGs insert a chunk before it).
   ]);
   return { body, iend };
@@ -114,8 +114,8 @@ function pngWithExactSize(targetSize, colour = [0x66, 0x33, 0x99]) {
     throw new Error(`targetSize ${targetSize} is smaller than the base PNG`);
   }
   // Ancillary (lowercase first letter => non-critical), random filler.
-  const padChunk = pngChunk('npAD', randomBytes(padLength));
-  const iend = pngChunk('IEND', Buffer.alloc(0));
+  const padChunk = pngChunk("npAD", randomBytes(padLength));
+  const iend = pngChunk("IEND", Buffer.alloc(0));
   const out = Buffer.concat([body, padChunk, iend]);
   if (out.length !== targetSize) {
     throw new Error(`padding math off: ${out.length} !== ${targetSize}`);
@@ -128,32 +128,29 @@ function pngWithExactSize(targetSize, colour = [0x66, 0x33, 0x99]) {
 // ---------------------------------------------------------------------------
 // Minimal 1x1 GIF89a (a real, decodable GIF).
 const GIF_1X1 = Buffer.from(
-  '47494638396101000100800000' + '000000ffffff' + '2c000000000100010000' + '0202440100' + '3b',
-  'hex'
+  "47494638396101000100800000" + "000000ffffff" + "2c000000000100010000" + "0202440100" + "3b",
+  "hex"
 );
 
 // Minimal valid JPEG / WebP. Base64 blobs are standard 1x1 samples; the
 // generator verifies their magic bytes below and the pretest step keeps them.
 const JPEG_1X1 = Buffer.from(
-  '/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0a' +
-    'HBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAA' +
-    'AAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==',
-  'base64'
+  "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0a" +
+    "HBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAA" +
+    "AAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==",
+  "base64"
 );
-const WEBP_1X1 = Buffer.from(
-  'UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA=',
-  'base64'
-);
+const WEBP_1X1 = Buffer.from("UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA=", "base64");
 
 // A real, tiny PDF (rejected because it is not an image by content).
 const PDF_MINIMAL = Buffer.from(
-  '%PDF-1.4\n' +
-    '1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n' +
-    '2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n' +
-    '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\n' +
-    'trailer<</Root 1 0 R>>\n' +
-    '%%EOF\n',
-  'latin1'
+  "%PDF-1.4\n" +
+    "1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n" +
+    "2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
+    "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\n" +
+    "trailer<</Root 1 0 R>>\n" +
+    "%%EOF\n",
+  "latin1"
 );
 
 // ---------------------------------------------------------------------------
@@ -162,11 +159,7 @@ const PDF_MINIMAL = Buffer.from(
 function assertMagic(name, buf, bytes) {
   const ok = bytes.every((b, i) => buf[i] === b);
   if (!ok) {
-    throw new Error(
-      `${name} does not start with expected magic bytes ${bytes
-        .map((b) => b.toString(16))
-        .join(' ')}`
-    );
+    throw new Error(`${name} does not start with expected magic bytes ${bytes.map((b) => b.toString(16)).join(" ")}`);
   }
 }
 
@@ -179,29 +172,29 @@ function write(name, buf) {
 }
 
 const png = validPng();
-write('cover.png', png);
+write("cover.png", png);
 
 const jpg = JPEG_1X1;
-assertMagic('cover.jpg', jpg, [0xff, 0xd8, 0xff]);
-write('cover.jpg', jpg);
+assertMagic("cover.jpg", jpg, [0xff, 0xd8, 0xff]);
+write("cover.jpg", jpg);
 
 const webp = WEBP_1X1;
-assertMagic('cover.webp', webp, [0x52, 0x49, 0x46, 0x46]); // "RIFF"
-write('cover.webp', webp);
+assertMagic("cover.webp", webp, [0x52, 0x49, 0x46, 0x46]); // "RIFF"
+write("cover.webp", webp);
 
-assertMagic('cover.gif', GIF_1X1, [0x47, 0x49, 0x46]); // "GIF"
-write('cover.gif', GIF_1X1);
+assertMagic("cover.gif", GIF_1X1, [0x47, 0x49, 0x46]); // "GIF"
+write("cover.gif", GIF_1X1);
 
-assertMagic('cover.pdf', PDF_MINIMAL, [0x25, 0x50, 0x44, 0x46]); // "%PDF"
-write('cover.pdf', PDF_MINIMAL);
+assertMagic("cover.pdf", PDF_MINIMAL, [0x25, 0x50, 0x44, 0x46]); // "%PDF"
+write("cover.pdf", PDF_MINIMAL);
 
 // Scenario C4 names this file explicitly.
-write('witcher-cover.jpg', jpg);
+write("witcher-cover.jpg", jpg);
 
 // Scenario C6: just over 5 MB, still a valid PNG.
-write('huge-cover.png', pngWithExactSize(FIVE_MB + 1, [0x99, 0x33, 0x33]));
+write("huge-cover.png", pngWithExactSize(FIVE_MB + 1, [0x99, 0x33, 0x33]));
 
 // Scenario C18: exactly 5 MB, still a valid PNG.
-write('exactly-5mb.png', pngWithExactSize(FIVE_MB, [0x33, 0x99, 0x33]));
+write("exactly-5mb.png", pngWithExactSize(FIVE_MB, [0x33, 0x99, 0x33]));
 
-process.stdout.write('\nFixtures written to ' + __dirname + '\n');
+process.stdout.write("\nFixtures written to " + __dirname + "\n");

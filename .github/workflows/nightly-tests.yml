@@ -1,0 +1,14 @@
+name: Nightly tests
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+      timezone: "Europe/Warsaw"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/run-tests.yml

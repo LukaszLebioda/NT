@@ -13,6 +13,18 @@
     "dev:client": "npm --workspace app/client run dev",
     "test:api": "npm --workspace app/tests run test:api",
     "test:e2e": "npm --workspace app/tests run test:e2e",
-    "migrate": "npm --workspace app/server run migrate"
+    "migrate": "npm --workspace app/server run migrate",
+    "lint": "eslint .",
+    "prettier": "prettier --write .",
+    "prettier:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3"
   }
 }

@@ -17,8 +17,8 @@ belonged to the deferred features were removed, not reused.
 
 ## Terms
 
-| Term | Meaning |
-|---|---|
+| Term        | Meaning                                                                                      |
+| ----------- | -------------------------------------------------------------------------------------------- |
 | Novel entry | A record of a book (author, Polish and original titles, year, genres, picture, description). |
 
 ## Requirements
@@ -112,19 +112,19 @@ reintroduced with their original meaning when those features are added.
 Every scenario in `spec/features/novels/*.feature` carries an
 `@req:novels#REQ-nnn` tag pointing at a requirement above.
 
-| Requirement | Scenarios |
-|---|---|
-| REQ-001 | create-success, create-with-picture, create-with-description, create-multiple-genres |
-| REQ-002 | create-missing-author, create-whitespace-author |
-| REQ-003 | create-missing-polish-title |
-| REQ-004 | create-missing-original-title |
-| REQ-005 | create-missing-year |
-| REQ-006 | create-missing-genre |
-| REQ-007 | create-invalid-year-not-numeric, create-invalid-year-three-digits, create-invalid-year-five-digits, create-boundary-years |
-| REQ-008 | create-invalid-genre, create-multiple-genres, create-mixed-genres |
-| REQ-009 | create-success |
-| REQ-010 | create-picture-invalid-format, create-picture-too-large, create-picture-exactly-5mb |
-| REQ-011 | create-success |
-| REQ-037 | create-favourite-at-creation |
-| REQ-038 | create-with-picture, create-picture-exactly-5mb |
-| REQ-039 | create-with-description |
+| Requirement | Scenarios                                                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------- |
+| REQ-001     | create-success, create-with-picture, create-with-description, create-multiple-genres                                      |
+| REQ-002     | create-missing-author, create-whitespace-author                                                                           |
+| REQ-003     | create-missing-polish-title                                                                                               |
+| REQ-004     | create-missing-original-title                                                                                             |
+| REQ-005     | create-missing-year                                                                                                       |
+| REQ-006     | create-missing-genre                                                                                                      |
+| REQ-007     | create-invalid-year-not-numeric, create-invalid-year-three-digits, create-invalid-year-five-digits, create-boundary-years |
+| REQ-008     | create-invalid-genre, create-multiple-genres, create-mixed-genres                                                         |
+| REQ-009     | create-success                                                                                                            |
+| REQ-010     | create-picture-invalid-format, create-picture-too-large, create-picture-exactly-5mb                                       |
+| REQ-011     | create-success                                                                                                            |
+| REQ-037     | create-favourite-at-creation                                                                                              |
+| REQ-038     | create-with-picture, create-picture-exactly-5mb                                                                           |
+| REQ-039     | create-with-description                                                                                                   |

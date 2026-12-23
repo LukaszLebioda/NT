@@ -1,0 +1,67 @@
+name: Tests (reusable)
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: noveltracker
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: noveltracker_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U noveltracker -d noveltracker_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://noveltracker:ci-only@localhost:5432/noveltracker_test
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Lint and format check
+        run: |
+          npm run lint
+          npm run prettier:check
+      - run: npx playwright install --with-deps chromium
+      - run: npm run migrate
+      - name: Start app and run both test suites
+        run: |
+          npm --workspace app/server run start > "$RUNNER_TEMP/noveltracker-api.log" 2>&1 &
+          api_pid=$!
+          npm run dev:client > "$RUNNER_TEMP/noveltracker-client.log" 2>&1 &
+          client_pid=$!
+          trap 'kill "$api_pid" "$client_pid" 2>/dev/null || true' EXIT
+
+          curl -fsS --max-time 3 --retry 20 --retry-all-errors --retry-delay 1 \
+            http://localhost:5173/api/genres > /dev/null
+
+          result=0
+          npm run test:api || result=1
+          npm run test:e2e || result=1
+          exit "$result"
+      - name: Save diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-diagnostics
+          path: |
+            ${{ runner.temp }}/noveltracker-api.log
+            ${{ runner.temp }}/noveltracker-client.log
+            app/tests/test-results/
+          if-no-files-found: ignore

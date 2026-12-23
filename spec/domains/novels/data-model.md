@@ -80,19 +80,19 @@ so no extension is required.
 
 Column notes:
 
-| Column | Notes |
-|---|---|
-| `id` | Opaque `uuid` identifier, the API's target for a novel. |
-| `author` | Trimmed by the API; blank is rejected. |
-| `title_pl` | Polish title. (A Polish ICU collation will be added together with A-Z sorting when the list feature arrives.) |
-| `title_original` | Original title. |
-| `published_year` | `smallint` is sufficient for 1000-9999 and makes the range explicit. |
-| `description` | `NULL` means "no description yet". The API trims and converts an empty/whitespace-only value to `NULL`. No length limit is set because no requirement sets one. |
-| `picture_key` | Relative storage key such as `novels/2026/10/<uuid>.jpg`. Never an absolute path, a client filename, or a public URL. `NULL` means the default book icon. |
-| `picture_mime` | MIME type detected from file content, not the client-declared one. |
-| `picture_size_bytes` | Detected size. The check encodes the 5 MB ceiling: 5,242,880 bytes; exactly 5 MB is valid. |
-| `is_favourite` | Set at creation; defaults to `false`. |
-| `created_at`, `updated_at` | `updated_at` is maintained by the trigger. |
+| Column                     | Notes                                                                                                                                                           |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                       | Opaque `uuid` identifier, the API's target for a novel.                                                                                                         |
+| `author`                   | Trimmed by the API; blank is rejected.                                                                                                                          |
+| `title_pl`                 | Polish title. (A Polish ICU collation will be added together with A-Z sorting when the list feature arrives.)                                                   |
+| `title_original`           | Original title.                                                                                                                                                 |
+| `published_year`           | `smallint` is sufficient for 1000-9999 and makes the range explicit.                                                                                            |
+| `description`              | `NULL` means "no description yet". The API trims and converts an empty/whitespace-only value to `NULL`. No length limit is set because no requirement sets one. |
+| `picture_key`              | Relative storage key such as `novels/2026/10/<uuid>.jpg`. Never an absolute path, a client filename, or a public URL. `NULL` means the default book icon.       |
+| `picture_mime`             | MIME type detected from file content, not the client-declared one.                                                                                              |
+| `picture_size_bytes`       | Detected size. The check encodes the 5 MB ceiling: 5,242,880 bytes; exactly 5 MB is valid.                                                                      |
+| `is_favourite`             | Set at creation; defaults to `false`.                                                                                                                           |
+| `created_at`, `updated_at` | `updated_at` is maintained by the trigger.                                                                                                                      |
 
 `picture_key`, `picture_mime` and `picture_size_bytes` are all-or-nothing via
 `novels_picture_consistent`, preventing a row that claims a picture without a
@@ -122,12 +122,12 @@ CREATE TABLE novel_genres (
 
 **Decision: `novel_genres` join table.**
 
-| Concern | Join table (chosen) | `text[]` column |
-|---|---|---|
-| Allowed values | Per-row `CHECK`; an unsupported genre cannot be stored | Array `CHECK` is possible but easier to bypass in application code |
-| Duplicates | Composite primary key prevents them | Application must dedupe |
-| Referential integrity | FK cascade with the novel | No FK |
-| Future genre filtering | Plain indexed join | Requires `unnest` or a GIN index |
+| Concern                | Join table (chosen)                                    | `text[]` column                                                    |
+| ---------------------- | ------------------------------------------------------ | ------------------------------------------------------------------ |
+| Allowed values         | Per-row `CHECK`; an unsupported genre cannot be stored | Array `CHECK` is possible but easier to bypass in application code |
+| Duplicates             | Composite primary key prevents them                    | Application must dedupe                                            |
+| Referential integrity  | FK cascade with the novel                              | No FK                                                              |
+| Future genre filtering | Plain indexed join                                     | Requires `unnest` or a GIN index                                   |
 
 The constraints (allowed values, no duplicates, cascade) match the rules
 directly, so the join table is the better fit for this domain.
@@ -156,14 +156,14 @@ database stores only the reference and metadata:
 
 Rules enforced by the API and reflected in the schema:
 
-| Rule | Enforcement |
-|---|---|
-| Formats JPEG, PNG, WebP, GIF | Magic-byte detection; MIME allow-list; extension derived from the detected type, never trusted from the client |
-| At most 5 MB | Multipart limit `5 * 1024 * 1024`; DB check; exactly 5,242,880 bytes accepted |
-| Client filename | Never used for storage; a generated UUID key plus a canonical extension |
-| Path traversal | Only server-generated keys; no client-supplied path segments |
-| Active content | Raster formats only; no SVG. Responses set `X-Content-Type-Options: nosniff`, `Content-Type` from `picture_mime`, `Content-Disposition: inline` |
-| Cache | `Cache-Control: private, max-age=300` plus an `ETag`; the DTO URL includes a `?v=<updated_at>` token so a replacement is not masked by a stale cache |
+| Rule                         | Enforcement                                                                                                                                          |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Formats JPEG, PNG, WebP, GIF | Magic-byte detection; MIME allow-list; extension derived from the detected type, never trusted from the client                                       |
+| At most 5 MB                 | Multipart limit `5 * 1024 * 1024`; DB check; exactly 5,242,880 bytes accepted                                                                        |
+| Client filename              | Never used for storage; a generated UUID key plus a canonical extension                                                                              |
+| Path traversal               | Only server-generated keys; no client-supplied path segments                                                                                         |
+| Active content               | Raster formats only; no SVG. Responses set `X-Content-Type-Options: nosniff`, `Content-Type` from `picture_mime`, `Content-Disposition: inline`      |
+| Cache                        | `Cache-Control: private, max-age=300` plus an `ETag`; the DTO URL includes a `?v=<updated_at>` token so a replacement is not masked by a stale cache |
 
 ## 4. Shared read model — `NovelDto`
 
@@ -171,12 +171,24 @@ The create endpoint returns this shape.
 
 ```ts
 export type Genre =
-  | 'Fantasy' | 'Science Fiction' | 'Horror' | 'Thriller' | 'Mystery'
-  | 'Crime' | 'Romance' | 'Historical' | 'Adventure' | 'Literary'
-  | 'Drama' | 'Poetry' | 'Non-fiction' | 'Biography' | 'Other';
+  | "Fantasy"
+  | "Science Fiction"
+  | "Horror"
+  | "Thriller"
+  | "Mystery"
+  | "Crime"
+  | "Romance"
+  | "Historical"
+  | "Adventure"
+  | "Literary"
+  | "Drama"
+  | "Poetry"
+  | "Non-fiction"
+  | "Biography"
+  | "Other";
 
 export interface NovelDto {
-  id: string;            // uuid
+  id: string; // uuid
   author: string;
   titlePl: string;
   titleOriginal: string;
@@ -184,12 +196,12 @@ export interface NovelDto {
   genres: Genre[];
   description: string | null;
   picture: null | {
-    url: string;          // /api/novels/:id/picture?v=<updatedAt epoch ms>
-    mimeType: 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif';
+    url: string; // /api/novels/:id/picture?v=<updatedAt epoch ms>
+    mimeType: "image/jpeg" | "image/png" | "image/webp" | "image/gif";
   };
   isFavourite: boolean;
-  createdAt: string;      // ISO 8601
-  updatedAt: string;      // ISO 8601
+  createdAt: string; // ISO 8601
+  updatedAt: string; // ISO 8601
 }
 ```
 
@@ -205,11 +217,11 @@ export interface NovelDto {
 All paths are under `/api`. Only the endpoints needed by the create feature are
 specified; listing, reading, editing, and deleting return with their features.
 
-| Method | Path | Purpose |
-|---|---|---|
-| `POST` | `/novels` | Create one entry (multipart, optional picture) |
-| `GET` | `/novels/:id/picture` | Serve the stored picture for a novel |
-| `GET` | `/genres` | The canonical genre list (static, no user data) |
+| Method | Path                  | Purpose                                         |
+| ------ | --------------------- | ----------------------------------------------- |
+| `POST` | `/novels`             | Create one entry (multipart, optional picture)  |
+| `GET`  | `/novels/:id/picture` | Serve the stored picture for a novel            |
+| `GET`  | `/genres`             | The canonical genre list (static, no user data) |
 
 ### 5.2 Content types and field names
 
@@ -238,35 +250,35 @@ specified; listing, reading, editing, and deleting return with their features.
 API field names (`author`, `titlePl`, `titleOriginal`, `year`, `genres`,
 `description`, `picture`). A single request may return several field errors.
 
-| Code | HTTP | Meaning |
-|---|---|---|
-| `validation_error` | 400 | One or more fields are missing, blank, out of range, or not allowed |
-| `picture_invalid_type` | 400 | The uploaded file is not JPEG, PNG, WebP, or GIF by content |
-| `picture_too_large` | 413 | The uploaded file is larger than 5 MB |
-| `internal_error` | 500 | Unexpected server failure |
+| Code                   | HTTP | Meaning                                                             |
+| ---------------------- | ---- | ------------------------------------------------------------------- |
+| `validation_error`     | 400  | One or more fields are missing, blank, out of range, or not allowed |
+| `picture_invalid_type` | 400  | The uploaded file is not JPEG, PNG, WebP, or GIF by content         |
+| `picture_too_large`    | 413  | The uploaded file is larger than 5 MB                               |
+| `internal_error`       | 500  | Unexpected server failure                                           |
 
 Canonical validation messages (the UI displays these, and tests assert them):
 
-| Field | Message |
-|---|---|
-| `author` | `The author is required` |
-| `titlePl` | `The Polish title is required` |
-| `titleOriginal` | `The original title is required` |
-| `year` (missing) | `The year is required` |
-| `year` (invalid) | `The year must be a valid 4-digit year (1000–9999)` |
-| `genres` (empty) | `At least one genre is required` |
-| `genres` (not allowed) | `Each genre must be one of the allowed options` |
-| `picture` (type) | `The picture must be a JPEG, PNG, WebP, or GIF file` |
-| `picture` (size) | `The picture must be at most 5 MB` |
+| Field                  | Message                                              |
+| ---------------------- | ---------------------------------------------------- |
+| `author`               | `The author is required`                             |
+| `titlePl`              | `The Polish title is required`                       |
+| `titleOriginal`        | `The original title is required`                     |
+| `year` (missing)       | `The year is required`                               |
+| `year` (invalid)       | `The year must be a valid 4-digit year (1000–9999)`  |
+| `genres` (empty)       | `At least one genre is required`                     |
+| `genres` (not allowed) | `Each genre must be one of the allowed options`      |
+| `picture` (type)       | `The picture must be a JPEG, PNG, WebP, or GIF file` |
+| `picture` (size)       | `The picture must be at most 5 MB`                   |
 
 ## 6. Create transaction and file lifecycle
 
-| Step | Detail |
-|---|---|
-| Validate | Fields, genres, and file |
-| Write file | Write the validated picture to its final generated key (if one was uploaded) |
-| Transaction | Insert the `novels` row; insert one `novel_genres` row per genre; commit |
-| On failure | Unlink the new file; no row is committed without its file |
+| Step        | Detail                                                                       |
+| ----------- | ---------------------------------------------------------------------------- |
+| Validate    | Fields, genres, and file                                                     |
+| Write file  | Write the validated picture to its final generated key (if one was uploaded) |
+| Transaction | Insert the `novels` row; insert one `novel_genres` row per genre; commit     |
+| On failure  | Unlink the new file; no row is committed without its file                    |
 
 ## 7. Invariants
 

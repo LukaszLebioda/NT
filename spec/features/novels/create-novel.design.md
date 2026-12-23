@@ -20,25 +20,25 @@ REQ-001…REQ-011, REQ-037…REQ-039.
 
 Creates one entry.
 
-| Property | Value |
-|---|---|
-| Method / path | `POST /api/novels` |
-| Content type | `multipart/form-data` |
-| Success | `201 Created`, body `NovelDto` |
-| Side effects | Inserts one `novels` row, one or more `novel_genres` rows, and optionally one stored picture file |
+| Property      | Value                                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| Method / path | `POST /api/novels`                                                                                |
+| Content type  | `multipart/form-data`                                                                             |
+| Success       | `201 Created`, body `NovelDto`                                                                    |
+| Side effects  | Inserts one `novels` row, one or more `novel_genres` rows, and optionally one stored picture file |
 
 Request fields (multipart parts):
 
-| Field | Type | Required | Rules |
-|---|---|---|---|
-| `author` | text | yes | Trimmed; non-blank (REQ-002) |
-| `titlePl` | text | yes | Trimmed; non-blank (REQ-003) |
-| `titleOriginal` | text | yes | Trimmed; non-blank (REQ-004) |
-| `year` | text integer | yes | Integer 1000-9999 (REQ-005, REQ-007) |
-| `genres` | repeated text | yes (≥1) | Each value from the canonical list; duplicates de-duplicated; at least one remains (REQ-006, REQ-008) |
-| `description` | text | no | Trimmed; empty/whitespace-only becomes `NULL` (REQ-011, REQ-039) |
-| `isFavourite` | `"true"` / `"false"` | no | Defaults to `false` (REQ-037) |
-| `picture` | one file | no | JPEG/PNG/WebP/GIF by magic bytes, ≤ 5,242,880 bytes (REQ-010, REQ-038) |
+| Field           | Type                 | Required | Rules                                                                                                 |
+| --------------- | -------------------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| `author`        | text                 | yes      | Trimmed; non-blank (REQ-002)                                                                          |
+| `titlePl`       | text                 | yes      | Trimmed; non-blank (REQ-003)                                                                          |
+| `titleOriginal` | text                 | yes      | Trimmed; non-blank (REQ-004)                                                                          |
+| `year`          | text integer         | yes      | Integer 1000-9999 (REQ-005, REQ-007)                                                                  |
+| `genres`        | repeated text        | yes (≥1) | Each value from the canonical list; duplicates de-duplicated; at least one remains (REQ-006, REQ-008) |
+| `description`   | text                 | no       | Trimmed; empty/whitespace-only becomes `NULL` (REQ-011, REQ-039)                                      |
+| `isFavourite`   | `"true"` / `"false"` | no       | Defaults to `false` (REQ-037)                                                                         |
+| `picture`       | one file             | no       | JPEG/PNG/WebP/GIF by magic bytes, ≤ 5,242,880 bytes (REQ-010, REQ-038)                                |
 
 Example success response:
 
@@ -63,22 +63,22 @@ With a picture, `picture` is
 
 ### 1.2 Supporting reads used by this feature
 
-| Method / path | Why |
-|---|---|
-| `GET /api/genres` | Populates the multi-select with the canonical list. Static response `{ "items": Genre[] }`, no user data. |
-| `GET /api/novels/:id/picture` | Renders the uploaded picture/thumbnail. |
+| Method / path                 | Why                                                                                                       |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `GET /api/genres`             | Populates the multi-select with the canonical list. Static response `{ "items": Genre[] }`, no user data. |
+| `GET /api/novels/:id/picture` | Renders the uploaded picture/thumbnail.                                                                   |
 
 There is no `GET /api/novels` list endpoint yet — the collection view is a
 deferred feature.
 
 ### 1.3 Error responses
 
-| Status | Code | When |
-|---|---|---|
-| `400` | `validation_error` | `author`, `titlePl`, `titleOriginal`, or `year` missing/blank; `year` not an integer or outside 1000-9999; no `genres`; any genre outside the list |
-| `400` | `picture_invalid_type` | file content is not JPEG/PNG/WebP/GIF (including a renamed PDF) |
-| `413` | `picture_too_large` | file is larger than 5 MB |
-| `500` | `internal_error` | unexpected failure; nothing is committed |
+| Status | Code                   | When                                                                                                                                               |
+| ------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | `validation_error`     | `author`, `titlePl`, `titleOriginal`, or `year` missing/blank; `year` not an integer or outside 1000-9999; no `genres`; any genre outside the list |
+| `400`  | `picture_invalid_type` | file content is not JPEG/PNG/WebP/GIF (including a renamed PDF)                                                                                    |
+| `413`  | `picture_too_large`    | file is larger than 5 MB                                                                                                                           |
+| `500`  | `internal_error`       | unexpected failure; nothing is committed                                                                                                           |
 
 The body follows the shared envelope; `fields` carries one entry per invalid
 field. When several fields are invalid, all field errors are returned together.
@@ -90,10 +90,10 @@ remains. The client stays on the form and displays the message(s).
 No schema change is introduced by this feature beyond the shared model. It
 performs the first writes to the shared tables:
 
-| Table | Write |
-|---|---|
-| `novels` | One row: `author`, `title_pl`, `title_original`, `published_year`, `description`, `picture_key/mime/size`, `is_favourite` |
-| `novel_genres` | One row per selected genre; the composite PK prevents duplicates |
+| Table          | Write                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `novels`       | One row: `author`, `title_pl`, `title_original`, `published_year`, `description`, `picture_key/mime/size`, `is_favourite` |
+| `novel_genres` | One row per selected genre; the composite PK prevents duplicates                                                          |
 
 Details:
 
@@ -110,27 +110,27 @@ Details:
 
 ### 3.1 Route and components
 
-| Item | Design |
-|---|---|
-| Route | `/novels/new` |
-| Page | `NovelCreatePage` |
-| Form | `NovelForm` with `mode="create"` |
-| Controls | `TextField` (Author, Polish title, Original title), `YearField`, `GenreMultiSelect`, `PictureField`, `DescriptionField`, `FavouriteField`, `FormErrors`, `FormActions` |
-| Shared shell | `AppLayout` |
-| After success | Show a success confirmation and keep the form available for another entry (the collection list is a deferred feature) |
-| Cancel | Reset the form |
+| Item          | Design                                                                                                                                                                 |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Route         | `/novels/new`                                                                                                                                                          |
+| Page          | `NovelCreatePage`                                                                                                                                                      |
+| Form          | `NovelForm` with `mode="create"`                                                                                                                                       |
+| Controls      | `TextField` (Author, Polish title, Original title), `YearField`, `GenreMultiSelect`, `PictureField`, `DescriptionField`, `FavouriteField`, `FormErrors`, `FormActions` |
+| Shared shell  | `AppLayout`                                                                                                                                                            |
+| After success | Show a success confirmation and keep the form available for another entry (the collection list is a deferred feature)                                                  |
+| Cancel        | Reset the form                                                                                                                                                         |
 
 Mapping from the rules to components:
 
-| Element | Component |
-|---|---|
-| Author / Polish title / Original title text boxes | `TextField` |
-| Year number field with spinner | `YearField` — text input with `inputMode="numeric"` and custom up/down stepper buttons; validates `^\d{4}$` and 1000-9999 on submit |
-| Genre multi-select dropdown | `GenreMultiSelect` (checkbox list in a popover; options from `GET /api/genres`) |
-| Picture image picker + preview thumbnail | `PictureField` (file input, preview via `URL.createObjectURL`, accepts the four extensions) |
-| Description auto-growing text box | `DescriptionField` (textarea that grows with content) |
-| Favourite checkbox | `FavouriteField` (label "Mark as favourite (asterisk)") |
-| Save / Cancel | `FormActions` |
+| Element                                           | Component                                                                                                                           |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Author / Polish title / Original title text boxes | `TextField`                                                                                                                         |
+| Year number field with spinner                    | `YearField` — text input with `inputMode="numeric"` and custom up/down stepper buttons; validates `^\d{4}$` and 1000-9999 on submit |
+| Genre multi-select dropdown                       | `GenreMultiSelect` (checkbox list in a popover; options from `GET /api/genres`)                                                     |
+| Picture image picker + preview thumbnail          | `PictureField` (file input, preview via `URL.createObjectURL`, accepts the four extensions)                                         |
+| Description auto-growing text box                 | `DescriptionField` (textarea that grows with content)                                                                               |
+| Favourite checkbox                                | `FavouriteField` (label "Mark as favourite (asterisk)")                                                                             |
+| Save / Cancel                                     | `FormActions`                                                                                                                       |
 
 ### 3.2 State
 
@@ -182,28 +182,28 @@ Mapping from the rules to components:
 
 File: `app/tests/e2e/novels/create-novel.spec.js`.
 
-| # | Scenario | Playwright assertion | Newman |
-|---|---|---|---|
-| C1 | Add a new novel with all required fields | Fill form, save, see success | `POST` 201 |
-| C2 | Add a novel with more than one genre | Select Fantasy + Adventure | `POST` 201; `genres` = both |
-| C3 | Create a novel marked as a favourite at creation | Check favourite | `POST` 201; `isFavourite:true` |
-| C4 | Add a novel with a picture upload | Upload `cover.jpg`; thumbnail shown | `POST` 201; `picture` non-null |
-| C5 | Attempt to add a novel with an unsupported picture format | Upload `cover.pdf`; message | `POST` 400 `picture_invalid_type` |
-| C6 | Attempt to add a novel with a picture larger than 5 MB | Upload `huge-cover.png`; message | `POST` 413 `picture_too_large` |
-| C7 | Add a novel with a description | Fill description | `POST` 201; `description` stored |
-| C8 | Attempt to add a novel without an author | Blank author; error | `POST` 400; `fields.author` |
-| C9 | Attempt to add a novel without a Polish title | Blank title; error | `POST` 400; `fields.titlePl` |
-| C10 | Attempt to add a novel without an original title | Blank title; error | `POST` 400; `fields.titleOriginal` |
-| C11 | Attempt to add a novel without a year | Blank year; error | `POST` 400; `fields.year` |
-| C12 | Attempt to add a novel with no genre selected | No genre; error | `POST` 400; `fields.genres` |
-| C13 | Attempt to add a novel with a non-numeric year | "eighteen-thirty-four"; error | `POST` 400; `fields.year` |
-| C14 | Attempt to add a novel with a 3-digit year | `999`; error | `POST` 400; `fields.year` |
-| C15 | Attempt to add a novel with a 5-digit year | `10000`; error | `POST` 400; `fields.year` |
-| C16 | Attempt to add a novel with a genre outside the dropdown list | API-only payload | `POST` 400; `fields.genres` |
-| C17 | Boundary years are accepted (outline) | `1000`, `9999` | `POST` 201 each |
-| C18 | Add a novel with a picture of exactly 5 MB | Upload `exactly-5mb.png` | `POST` 201 |
-| C19 | Attempt to add a novel with a mix of allowed and disallowed genres | API-only payload | `POST` 400; `fields.genres` |
-| C20 | Attempt to add a novel with a whitespace-only author | `"   "`; error | `POST` 400; `fields.author` |
+| #   | Scenario                                                           | Playwright assertion                | Newman                             |
+| --- | ------------------------------------------------------------------ | ----------------------------------- | ---------------------------------- |
+| C1  | Add a new novel with all required fields                           | Fill form, save, see success        | `POST` 201                         |
+| C2  | Add a novel with more than one genre                               | Select Fantasy + Adventure          | `POST` 201; `genres` = both        |
+| C3  | Create a novel marked as a favourite at creation                   | Check favourite                     | `POST` 201; `isFavourite:true`     |
+| C4  | Add a novel with a picture upload                                  | Upload `cover.jpg`; thumbnail shown | `POST` 201; `picture` non-null     |
+| C5  | Attempt to add a novel with an unsupported picture format          | Upload `cover.pdf`; message         | `POST` 400 `picture_invalid_type`  |
+| C6  | Attempt to add a novel with a picture larger than 5 MB             | Upload `huge-cover.png`; message    | `POST` 413 `picture_too_large`     |
+| C7  | Add a novel with a description                                     | Fill description                    | `POST` 201; `description` stored   |
+| C8  | Attempt to add a novel without an author                           | Blank author; error                 | `POST` 400; `fields.author`        |
+| C9  | Attempt to add a novel without a Polish title                      | Blank title; error                  | `POST` 400; `fields.titlePl`       |
+| C10 | Attempt to add a novel without an original title                   | Blank title; error                  | `POST` 400; `fields.titleOriginal` |
+| C11 | Attempt to add a novel without a year                              | Blank year; error                   | `POST` 400; `fields.year`          |
+| C12 | Attempt to add a novel with no genre selected                      | No genre; error                     | `POST` 400; `fields.genres`        |
+| C13 | Attempt to add a novel with a non-numeric year                     | "eighteen-thirty-four"; error       | `POST` 400; `fields.year`          |
+| C14 | Attempt to add a novel with a 3-digit year                         | `999`; error                        | `POST` 400; `fields.year`          |
+| C15 | Attempt to add a novel with a 5-digit year                         | `10000`; error                      | `POST` 400; `fields.year`          |
+| C16 | Attempt to add a novel with a genre outside the dropdown list      | API-only payload                    | `POST` 400; `fields.genres`        |
+| C17 | Boundary years are accepted (outline)                              | `1000`, `9999`                      | `POST` 201 each                    |
+| C18 | Add a novel with a picture of exactly 5 MB                         | Upload `exactly-5mb.png`            | `POST` 201                         |
+| C19 | Attempt to add a novel with a mix of allowed and disallowed genres | API-only payload                    | `POST` 400; `fields.genres`        |
+| C20 | Attempt to add a novel with a whitespace-only author               | `"   "`; error                      | `POST` 400; `fields.author`        |
 
 For C16 and C19 the UI is a constrained multi-select, so Playwright cannot
 originate an out-of-list genre; the server rejection is covered by Newman.
@@ -223,25 +223,25 @@ Each request asserts status, `error.code`/`fields`, and the response schema.
 
 ## 5. Traceability
 
-| Scenario | REQ | Endpoint(s) | UI component(s) | Primary test |
-|---|---|---|---|---|
-| Add a new novel with all required fields | REQ-001, 009, 011 | `POST /novels` | `NovelCreatePage`, `NovelForm` | Playwright C1 |
-| Add a novel with more than one genre | REQ-001, 008 | `POST /novels` | `GenreMultiSelect` | Playwright C2 |
-| Create a novel marked as a favourite at creation | REQ-037 | `POST /novels` | `FavouriteField` | Playwright C3 |
-| Add a novel with a picture upload | REQ-001, 038 | `POST /novels`; `GET /novels/:id/picture` | `PictureField` | Playwright C4 |
-| Attempt to add a novel with an unsupported picture format | REQ-010 | `POST /novels` | `PictureField`, `FormErrors` | Playwright C5 + Newman C5N |
-| Attempt to add a novel with a picture larger than 5 MB | REQ-010 | `POST /novels` | `PictureField`, `FormErrors` | Playwright C6 + Newman C6N |
-| Add a novel with a description | REQ-001, 039 | `POST /novels` | `DescriptionField` | Playwright C7 |
-| Attempt to add a novel without an author | REQ-002 | `POST /novels` | `TextField`, `FormErrors` | Playwright C8 + Newman C8N |
-| Attempt to add a novel without a Polish title | REQ-003 | `POST /novels` | `TextField`, `FormErrors` | Playwright C9 + Newman C9N |
-| Attempt to add a novel without an original title | REQ-004 | `POST /novels` | `TextField`, `FormErrors` | Playwright C10 + Newman C10N |
-| Attempt to add a novel without a year | REQ-005 | `POST /novels` | `YearField`, `FormErrors` | Playwright C11 + Newman C11N |
-| Attempt to add a novel with no genre selected | REQ-006 | `POST /novels` | `GenreMultiSelect`, `FormErrors` | Playwright C12 + Newman C12N |
-| Attempt to add a novel with a non-numeric year | REQ-007 | `POST /novels` | `YearField`, `FormErrors` | Playwright C13 + Newman C13N |
-| Attempt to add a novel with a 3-digit year | REQ-007 | `POST /novels` | `YearField`, `FormErrors` | Playwright C14 + Newman C14N |
-| Attempt to add a novel with a 5-digit year | REQ-007 | `POST /novels` | `YearField`, `FormErrors` | Playwright C15 + Newman C15N |
-| Attempt to add a novel with a genre outside the dropdown list | REQ-008 | `POST /novels` | `GenreMultiSelect` | Newman C16N |
-| Boundary years are accepted | REQ-007 | `POST /novels` | `YearField` | Playwright C17 + Newman C17N |
-| Add a novel with a picture of exactly 5 MB | REQ-010, 038 | `POST /novels`; `GET /novels/:id/picture` | `PictureField` | Playwright C18 + Newman C18N |
-| Attempt to add a novel with a mix of allowed and disallowed genres | REQ-008 | `POST /novels` | `GenreMultiSelect`, `FormErrors` | Newman C19N |
-| Attempt to add a novel with a whitespace-only author | REQ-002 | `POST /novels` | `TextField`, `FormErrors` | Playwright C20 + Newman C20N |
+| Scenario                                                           | REQ               | Endpoint(s)                               | UI component(s)                  | Primary test                 |
+| ------------------------------------------------------------------ | ----------------- | ----------------------------------------- | -------------------------------- | ---------------------------- |
+| Add a new novel with all required fields                           | REQ-001, 009, 011 | `POST /novels`                            | `NovelCreatePage`, `NovelForm`   | Playwright C1                |
+| Add a novel with more than one genre                               | REQ-001, 008      | `POST /novels`                            | `GenreMultiSelect`               | Playwright C2                |
+| Create a novel marked as a favourite at creation                   | REQ-037           | `POST /novels`                            | `FavouriteField`                 | Playwright C3                |
+| Add a novel with a picture upload                                  | REQ-001, 038      | `POST /novels`; `GET /novels/:id/picture` | `PictureField`                   | Playwright C4                |
+| Attempt to add a novel with an unsupported picture format          | REQ-010           | `POST /novels`                            | `PictureField`, `FormErrors`     | Playwright C5 + Newman C5N   |
+| Attempt to add a novel with a picture larger than 5 MB             | REQ-010           | `POST /novels`                            | `PictureField`, `FormErrors`     | Playwright C6 + Newman C6N   |
+| Add a novel with a description                                     | REQ-001, 039      | `POST /novels`                            | `DescriptionField`               | Playwright C7                |
+| Attempt to add a novel without an author                           | REQ-002           | `POST /novels`                            | `TextField`, `FormErrors`        | Playwright C8 + Newman C8N   |
+| Attempt to add a novel without a Polish title                      | REQ-003           | `POST /novels`                            | `TextField`, `FormErrors`        | Playwright C9 + Newman C9N   |
+| Attempt to add a novel without an original title                   | REQ-004           | `POST /novels`                            | `TextField`, `FormErrors`        | Playwright C10 + Newman C10N |
+| Attempt to add a novel without a year                              | REQ-005           | `POST /novels`                            | `YearField`, `FormErrors`        | Playwright C11 + Newman C11N |
+| Attempt to add a novel with no genre selected                      | REQ-006           | `POST /novels`                            | `GenreMultiSelect`, `FormErrors` | Playwright C12 + Newman C12N |
+| Attempt to add a novel with a non-numeric year                     | REQ-007           | `POST /novels`                            | `YearField`, `FormErrors`        | Playwright C13 + Newman C13N |
+| Attempt to add a novel with a 3-digit year                         | REQ-007           | `POST /novels`                            | `YearField`, `FormErrors`        | Playwright C14 + Newman C14N |
+| Attempt to add a novel with a 5-digit year                         | REQ-007           | `POST /novels`                            | `YearField`, `FormErrors`        | Playwright C15 + Newman C15N |
+| Attempt to add a novel with a genre outside the dropdown list      | REQ-008           | `POST /novels`                            | `GenreMultiSelect`               | Newman C16N                  |
+| Boundary years are accepted                                        | REQ-007           | `POST /novels`                            | `YearField`                      | Playwright C17 + Newman C17N |
+| Add a novel with a picture of exactly 5 MB                         | REQ-010, 038      | `POST /novels`; `GET /novels/:id/picture` | `PictureField`                   | Playwright C18 + Newman C18N |
+| Attempt to add a novel with a mix of allowed and disallowed genres | REQ-008           | `POST /novels`                            | `GenreMultiSelect`, `FormErrors` | Newman C19N                  |
+| Attempt to add a novel with a whitespace-only author               | REQ-002           | `POST /novels`                            | `TextField`, `FormErrors`        | Playwright C20 + Newman C20N |

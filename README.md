@@ -28,15 +28,16 @@ process for that one feature.
 
 ## Technology Stack
 
-| Component            | Technology                                     |
-| -------------------- | ---------------------------------------------- |
-| **Database**         | PostgreSQL 16                                  |
-| **Backend**          | Express.js (Node.js)                           |
-| **Frontend**         | React                                          |
-| **Containerization** | Docker                                         |
-| **CI/CD**            | Jenkins (triggered by pushes to external repo) |
-| **E2E Testing**      | Playwright                                     |
-| **API Testing**      | Postman/Newman                                 |
+| Component            | Technology                                            |
+| -------------------- | ----------------------------------------------------- |
+| **Database**         | PostgreSQL 16                                         |
+| **Backend**          | Express.js (Node.js)                                  |
+| **Frontend**         | React                                                 |
+| **Containerization** | Docker                                                |
+| **CI/CD**            | GitHub Actions (push/PR: tests + Docker image builds) |
+| **E2E Testing**      | Playwright                                            |
+| **API Testing**      | Postman/Newman                                        |
+| **Linting**          | ESLint + Prettier (configs at the repo root)          |
 
 ## Repository layout
 
@@ -50,12 +51,12 @@ NovelTracker/
 │   ├── domains/<domain>/    requirements.md, data-model.md
 │   └── features/<domain>/   *.feature, *.review.md, *.design.md
 ├── tools/notify/    per-stage email reports (Gmail SMTP)
+├── .github/         GitHub Actions CI (tests, nightly, image builds)
 ├── app/             the runnable product
 │   ├── server/      Express API (src/, migrations/)
 │   ├── client/      React UI (Vite)
 │   ├── tests/       Playwright (e2e/) + Postman/Newman (api/)
-│   ├── docker/      Dockerfiles + docker-compose
-│   └── jenkins/     Jenkinsfile pipeline
+│   └── docker/      Dockerfiles + docker-compose
 
 ```
 
@@ -71,8 +72,8 @@ Two layers: **process at the root** (`.kilo/`, `spec/`, `AGENTS.md`, `STATUS.md`
     plus the shared `data-model.md`.
   - `features/<domain>/` — the frozen `*.feature` scenarios, each with its
     `*.review.md` verdict and `*.design.md` design.
-- **`app/`** is an npm workspace with `server`, `client`, `tests`, `docker`, and
-  `jenkins`; all application code and infrastructure live here.
+- **`app/`** is an npm workspace with `server`, `client`, `tests`, and `docker`;
+  all application code and infrastructure live here.
 
 ## How to run locally
 
@@ -84,7 +85,9 @@ those packages (`npm --workspace <path> run <script>`).
 From the repository root: `npm install` →
 `cp app/server/.env.example app/server/.env` →
 `npm run migrate` → `npm run dev:server` (:3000) + `npm run dev:client` (:5173);
-`npm run test:api` (Newman) and `npm run test:e2e` (Playwright);
+`npm run test:api` (Newman), `npm run test:e2e` (Playwright);
+`npm run lint` (ESLint) and `npm run prettier:check` / `npm run prettier`
+(Prettier) across server, client, tests, and tools;
 `docker compose -f app/docker/docker-compose.yml up --build`.
 
 ### Local database (PostgreSQL 16)
@@ -134,10 +137,10 @@ previous stage's output and produces the next:
 
 | Stage     | Command                              | Agent              | Produces                                     |
 | --------- | ------------------------------------ | ------------------ | -------------------------------------------- |
-| analyse   | `/spec-analyse <description>`         | `spec-analyst`     | the numbered rules + the Gherkin scenarios   |
+| analyse   | `/spec-analyse <description>`        | `spec-analyst`     | the numbered rules + the Gherkin scenarios   |
 | critique  | `/spec-critique <domain>/<feature>`  | `spec-critic`      | a review file + verdict (gates design)       |
-| design    | `/spec-design <domain>/<feature>`    | `spec-designer`   | the technical design + the shared data model |
-| test      | `/spec-test <domain>/<feature>`      | `spec-tester`     | the tests (red)                              |
+| design    | `/spec-design <domain>/<feature>`    | `spec-designer`    | the technical design + the shared data model |
+| test      | `/spec-test <domain>/<feature>`      | `spec-tester`      | the tests (red)                              |
 | implement | `/spec-implement <domain>/<feature>` | `spec-implementer` | the working code (green)                     |
 
 Rules of the flow: specs are **frozen after analyse** (only the analyst changes
@@ -324,3 +327,18 @@ stage, review, then the next). The automatic driver (`/spec-flow`) is
   to `.kilo/rules/core.md` so stack, script, env-var, layout, and version changes
   must update `AGENTS.md`/`README.md` in the same task. No hooks or commands added:
   Kilo has no config-level hooks, and a `core.hooksPath` pre-commit was declined.
+- 2026-12-23 — **ESLint + Prettier adopted.** Root flat config (`eslint.config.js`,
+  ESLint 9 + react/react-hooks plugins, eslint-config-prettier last) and Prettier
+  (`.prettierrc`, `.prettierignore`) cover server, client, tests, and tools; root
+  scripts `lint`, `prettier`, `prettier:check`. First run surfaced two fixes: unused
+  import in `novels-routes.js`, and the picture preview in `NovelForm.jsx` moved
+  from a setState-effect to event handlers. Reason: one style convention, checked
+  by tooling instead of at review time.
+- 2026-12-23 — **CI moved from Jenkins to GitHub Actions.** Deleted
+  `app/jenkins/Jenkinsfile`; `.github/workflows/ci.yml` runs on pushes to `main`
+  and pull requests: the shared test workflow
+  (`.github/workflows/run-tests.yml` — lint, format check, migrate, Newman,
+  Playwright on a fresh PostgreSQL 16), then Docker image builds. The nightly
+  workflow reuses the same shared workflow instead of duplicating it. Reason:
+  keep everything on GitHub, nothing to self-host. `AGENTS.md`, the
+  `spec-implementer` prompt, and the suspended orchestrator prompt updated.

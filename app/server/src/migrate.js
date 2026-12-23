@@ -1,19 +1,17 @@
-import { readdir, readFile } from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { pool } from './db.js';
+import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { pool } from "./db.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const migrationsDir = path.join(__dirname, '..', 'migrations');
+const migrationsDir = path.join(__dirname, "..", "migrations");
 
 async function migrate() {
-  const files = (await readdir(migrationsDir))
-    .filter((file) => file.endsWith('.sql'))
-    .sort();
+  const files = (await readdir(migrationsDir)).filter((file) => file.endsWith(".sql")).sort();
 
   for (const file of files) {
-    const sql = await readFile(path.join(migrationsDir, file), 'utf8');
-    const body = sql.replace(/--.*$/gm, '').trim();
+    const sql = await readFile(path.join(migrationsDir, file), "utf8");
+    const body = sql.replace(/--.*$/gm, "").trim();
     if (!body) {
       console.log(`skipped ${file} (no statements)`);
       continue;

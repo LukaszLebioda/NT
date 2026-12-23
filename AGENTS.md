@@ -34,6 +34,9 @@ description/mode/permission/prompt; change model or step limits in the config.
   (`postgresql@16`) and the container (`app/docker/docker-compose.yml`) must stay
   on the same major — never mix versions.
 - **Package manager:** npm workspaces (monorepo: server, client, tests)
+- **Linting/formatting:** ESLint 9 with a flat config at the repo root
+  (`eslint.config.js`) plus Prettier (`.prettierrc`, `.prettierignore`) covering
+  server, client, tests, and tools — the lint and format checks must stay green.
 - **Error format:** JSON envelope with `snake_case` codes
 
 ## Project overview
@@ -54,17 +57,24 @@ editing, and deleting are **deferred** and will be added later.
 ## Infrastructure & Testing
 
 - **Containerization**: Docker (application runs in containers)
-- **CI/CD**: Jenkins (automated builds triggered by pushes to external repo)
-- **Testing**: 
+- **CI/CD**: GitHub Actions — `.github/workflows/ci.yml` runs the shared test
+  workflow (`.github/workflows/run-tests.yml`: lint, format check, Newman,
+  Playwright against a fresh PostgreSQL 16) on pushes to `main` and pull
+  requests, then builds the Docker images. It does not deploy.
+- **Nightly tests**: GitHub Actions (`.github/workflows/nightly-tests.yml`) runs
+  the same shared test workflow at 03:00 Europe/Warsaw, or on manual dispatch.
+- **Testing**:
   - Playwright (end-to-end UI tests)
   - Postman/Newman (API tests)
 
 ## Application layout (scaffolded)
+
 - **npm workspace (monorepo):** the root `package.json` declares the workspaces
   `app/server`, `app/client`, `app/tests`. One `npm install` at the root installs
   all three (shared `node_modules/` + one `package-lock.json`), and the root
-  scripts are `npm --workspace <path> run <script>` shortcuts into each package —
-  run everything from the repo root.
+  scripts are `npm --workspace <path> run <script>` shortcuts into each package
+  (`lint` and the `prettier` scripts run directly at the root) — run everything
+  from the repo root.
 - The runnable product lives under `app/`; the process/spec layer stays at the
   repo root (`.kilo/`, `spec/`, docs) because Kilo discovers `.kilo/` and
   `AGENTS.md` by walking up from the working directory.
@@ -72,7 +82,7 @@ editing, and deleting are **deferred** and will be added later.
   `src/migrate.js`; SQL migrations in `app/server/migrations/` (raw SQL, no ORM).
 - `app/client/` — React via Vite; `src/App.jsx`.
 - `app/tests/` — `e2e/` (Playwright), `api/` (Postman collection run by Newman).
-- `app/docker/`, `app/jenkins/` — infrastructure.
+- `app/docker/`, `.github/workflows/` — infrastructure (containers) and CI.
 - No product features implemented yet; `GET /health` is the only endpoint.
   Conventions the scaffold assumes (error envelope, folder structure) must be
   confirmed before an agent invents more.
@@ -90,6 +100,7 @@ A `.feature` file is frozen once analysed; only the `spec-analyst` agent, in
 revise mode, may edit it afterwards.
 
 **Novels domain** (20 scenarios):
+
 - `create-novel.feature` — create a novel (20 scenarios)
 
 **Deferred (not yet specified):** authentication (login/logout) and per-user
@@ -97,6 +108,7 @@ ownership; viewing/listing/filtering; editing; deleting. Their previous specs an
 requirements were removed on 2026-10-27 and will return as new features.
 
 **Resolved decisions** (no open `@todo` remain):
+
 - Genre is one or more values from a predefined dropdown. Current list:
   Fantasy, Science Fiction, Horror, Thriller, Mystery, Crime, Romance,
   Historical, Adventure, Literary, Drama, Poetry, Non-fiction, Biography,
@@ -123,8 +135,8 @@ analyse → critique → design → test → implement → review → document.
 4. `spec-tester` — writes tests: Playwright (UI) under `app/tests/e2e/`,
    Newman/Postman (API) under `app/tests/api/`; red phase.
 5. `spec-implementer` — scaffolds and writes `app/server/` (Express +
-   PostgreSQL), `app/client/` (React), `app/docker/`, `app/jenkins/` until tests
-   pass.
+   PostgreSQL), `app/client/` (React), `app/docker/`,
+   `.github/workflows/` until tests pass.
 
 Stages 6 (review) and 7 (document) are not created yet.
 

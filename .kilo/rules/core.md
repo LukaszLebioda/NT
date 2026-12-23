@@ -57,20 +57,20 @@ and the README still match reality, and update them first when needed:
 - `AGENTS.md` — update when the project's stack, structure, conventions, or
   domain mapping change.
 - `README.md` — the progress log is a **decisions log**, not a changelog: record
-  the *why* (decisions, reversals, conventions); git already tracks the *what*.
+  the _why_ (decisions, reversals, conventions); git already tracks the _what_.
 
 ### Documentation triggers — update these whenever the listed change lands
 
 Do this in the same task that makes the change; do not defer it to "later".
 
-| Change | Must update |
-| --- | --- |
-| New service, dependency, database, or tool | `AGENTS.md` (stack conventions) + README "How to run locally" |
-| New script, npm script, or agent command | README run steps + root/`app` `package.json` (and `.kilo/command/` if it is an agent command) |
-| New environment variable | README run steps + `.env.example` |
-| New top-level directory or changed file role | `AGENTS.md` + README "Repository layout" |
-| Version pin, port, hosting, or infra change | `AGENTS.md` + README + `README.md` progress log (the *why*) |
-| New or changed business rule | `spec/domains/<domain>/requirements.md` + `.feature` (analyst only) |
+| Change                                       | Must update                                                                                   |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| New service, dependency, database, or tool   | `AGENTS.md` (stack conventions) + README "How to run locally"                                 |
+| New script, npm script, or agent command     | README run steps + root/`app` `package.json` (and `.kilo/command/` if it is an agent command) |
+| New environment variable                     | README run steps + `.env.example`                                                             |
+| New top-level directory or changed file role | `AGENTS.md` + README "Repository layout"                                                      |
+| Version pin, port, hosting, or infra change  | `AGENTS.md` + README + `README.md` progress log (the _why_)                                   |
+| New or changed business rule                 | `spec/domains/<domain>/requirements.md` + `.feature` (analyst only)                           |
 
 Keep the rule/constraint in `AGENTS.md` and the operational how-to in `README.md`;
 never duplicate commands in both. If a stage agent makes the change, it updates

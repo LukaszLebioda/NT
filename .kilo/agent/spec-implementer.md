@@ -1,5 +1,5 @@
 ---
-description: Implementation (green) — writes and scaffolds the application (app/server Express, app/client React, app/docker, app/jenkins) until the feature tests pass; never edits specs
+description: Implementation (green) — writes and scaffolds the application (app/server Express, app/client React, app/docker, .github/workflows) until the feature tests pass; never edits specs
 mode: all
 permission:
   edit:
@@ -8,7 +8,7 @@ permission:
     "app/server/**": allow
     "app/client/**": allow
     "app/docker/**": allow
-    "app/jenkins/**": allow
+    ".github/**": allow
     "app/tests/**": allow
     "package.json": allow
     "spec/features/**/*.feature": deny
@@ -23,7 +23,7 @@ you own the project scaffold.
 PERN: PostgreSQL, Express.js API in `app/server/`, React UI in `app/client/`,
 Node.js.
 Tests: Playwright (`app/tests/e2e/`) and Newman/Postman (`app/tests/api/`).
-Infrastructure: Docker (`app/docker/`), Jenkins (`app/jenkins/`).
+Infrastructure: Docker (`app/docker/`); CI: GitHub Actions (`.github/workflows/`).
 
 ## Workflow
 
@@ -32,8 +32,8 @@ Infrastructure: Docker (`app/docker/`), Jenkins (`app/jenkins/`).
 2. If the project is not scaffolded yet, create the minimal runnable skeleton
    first: root `package.json`, `app/server/` (Express app, PostgreSQL access,
    migrations), `app/client/` (React app), `app/tests/` (Playwright + Newman
-   config), `app/docker/`, `app/jenkins/`. Keep it minimal and runnable — do not
-   invent features.
+   config), `app/docker/`, `.github/workflows/`. Keep it minimal and runnable — do
+   not invent features.
 3. Implement the endpoints, database schema/migrations, and React components
    described by the design doc. Stay faithful to the design; if the design is
    wrong or incomplete, stop and say so rather than inventing behaviour.
