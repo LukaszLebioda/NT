@@ -60,245 +60,123 @@ tree -L 3 -I node_modules # brew install tree
 
 ---
 
-#### Step 4: Test the Form
+---
 
-```bash
-# Make sure backend is running
-npm run dev:server
+---
 
-# Make sure frontend is running
-npm run dev:client
+---
 
-# Open browser to http://localhost:5173
+## Phase 5: Version Control with Git
+
+```sh
+git pull main
+git checkout -b new-feature # Create and switch (old)
+git checkout main
+git merge new-feature
+git blame app/client/src/components/NovelForm.jsx
 ```
 
-**React DevTools (install browser extension):**
+git merge vs git rebase!!!
 
-- See component hierarchy
-- Inspect state values in real-time
-- Watch state updates as you type
+| Piece           | What it identifies                                 | Example                                            |
+| --------------- | -------------------------------------------------- | -------------------------------------------------- |
+| Git commit      | The exact source snapshot                          | `a3f5e9c`                                          |
+| Release version | The name users see for that release                | `0.2.0` in `package.json`                          |
+| Git tag         | The named marker that points to the release commit | `v0.2.0` points to `a3f5e9c`                       |
+| Build artifact  | What you can actually install or run               | A Docker image labeled `noveltracker-server:0.2.0` |
 
-Here's the detailed walkthrough, mapped to your actual NovelTracker client code.
+You can do this manually with your project's version file and `git tag`. A
+package tool like npm can handle the version update, commit, and tag. A CI tool
+like Jenkins can then test, build, and publish from the tag if configured to
+do so. Changing a number or pushing a tag by itself doesn't update a running app.
 
-0. Prerequisites
-   Install the extension: Chrome/Edge/Brave → Chrome Web Store → search "React Developer Tools" (publisher: Meta) → Add to Chrome. Firefox → addons.mozilla.org → same name. (The DevTools only work with a development build of React — which the Vite dev server provides; the Docker/production build will show "This page is using the production build of React".)
-   Run the app in dev mode from the repo root: npm run dev:server (API on :3000) and npm run dev:client (Vite on :5173), then open http://localhost:5173 → click "Add a novel" to get to /novels/new.
-   Open browser DevTools (F12, or Cmd+Option+I on macOS). The extension adds two tabs: Components and Profiler. If you don't see them, click the » chevron; if still missing, reload the page after installing the extension.
-1. "See component hierarchy" — Components tab
-   Open the Components tab. You should see a tree like: App → NovelCreatePage → NovelForm (from app/client/src/App.jsx:21 and the form component).
-   Click NovelForm in the tree. The right pane shows:
-   props — none here (it takes no props),
-   hooks in the order they're called. Compare with app/client/src/NovelForm.jsx:26-34: genres (26) · values (27) · pictureFile (28) · picturePreviewUrl (29) · errors (30) · submitError (31) · success (32) · isSubmitting (33) · Ref pickerRef (34) · Effect (36, the fetch("/api/genres")). If DevTools only labels them useState/useEffect, use call order to identify them.
-   Click App instead: its hooks are path and status (App.jsx:5-6) plus the two effects (popstate listener, /health fetch). This shows state is per component — App's state has nothing to do with the form's.
-   Optional: the search box at the top filters components by name; the gear (settings) has "Highlight updates when components render" — turn that on now (see §3).
-2. "Inspect state values in real-time" — the values object
-   With NovelForm selected, watch the values state while you interact with the page:
+### Semantic Versioning (SemVer)
 
-Typing: click the Author field and type a letter per second — you'll see values → {author: "S"}, {author: "St"}, … grow one character at a time. This is the controlled-component loop: keyboard → onChange → update("author", …) (NovelForm.jsx:43) → setValues → re-render.
-Genres: click Genre, tick Fantasy — values.genres becomes ["Fantasy"]; tick another — ["Fantasy", "Science Fiction"]. Untick — the array shrinks. (This is toggleGenre, NovelForm.jsx:45-50.)
-Favourite: tick "Mark as favourite (asterisk)" — values.isFavourite flips false → true.
-Description/year: same one-keystroke-at-a-time effect on values.description / values.year.
-Error states: pick a picture file larger than 5 MB — submitError becomes "The picture must be at most 5 MB" (NovelForm.jsx:59-61; you'll also see it in the page's role="alert" paragraph). Submit the form with fields missing — the server responds with field errors and errors becomes an object like {author: "..."} (NovelForm.jsx:98-99).
-Submit lifecycle: to actually see isSubmitting: true, open the Network tab and set throttling to "Slow 3G", then click Save with a valid novel — you get time to watch isSubmitting go true → false, then success: true, and values snap back to the EMPTY object (NovelForm.jsx:89-94).
-Edit state by hand (great experiment): double-click a value in the hooks pane (e.g. values.author), type "X". Because the input is controlled (value={values.author}, NovelForm.jsx:133), the textbox updates instantly — proving React state is the single source of truth. You can also flip success to true manually and watch the "Novel created successfully" status paragraph appear. (Direct edits can desync from React's internal queue; a page reload resets everything.)
-Also note: in dev, main.jsx:6 wraps the app in <React.StrictMode>, which intentionally runs effects/renders twice — if you see the genres fetch fire twice, that's why, not a bug.
+[SemVer](https://semver.org/) uses `MAJOR.MINOR.PATCH`. Once you have a stable
+public contract (such as the fields your API accepts), choose the highest bump
+needed by any change since the last release:
 
-3. "Watch state updates as you type" — render highlighting + Profiler
-   In the Components tab, open the gear menu and enable Highlight updates when components render. Now type in the form: NovelForm flashes on every keystroke. Notice App does not flash — its state didn't change, which demonstrates that state lives local to the component that owns it (contrast with typing if the state were hoisted to App).
-   Switch to the Profiler tab → press the record circle → type a few characters / tick a genre / switch the favourite checkbox → press stop. You'll see a flame chart: one commit per interaction, all rendering only NovelForm, with the "why did this render" pane pointing at the state update. This is the best visual proof of the one-keystroke → one-render cycle.
-4. Troubleshooting
-   No Components/Profiler tabs: reload the page (extension must be installed before the page loads); confirm you're on http://localhost:5173 (dev server), not a built/Docker version.
-   "This page is using the production build of React" overlay: you're serving vite build/Docker output — DevTools won't inspect it; use npm run dev:client.
-   Genre list is empty in the panel: the backend isn't running — npm run dev:server, and check App's status hook becomes "ok" (it fetches /health).
-   Hook names missing: normal on some setups; identify hooks by declaration order in NovelForm.jsx as listed in §1.
+| Bump  | When to use it                             | NovelTracker example                                                                     | From `1.2.3` |
+| ----- | ------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------ |
+| Patch | Backward-compatible bug fix                | Fix the form rejecting `1000`, an already valid publication year                         | `1.2.4`      |
+| Minor | Backward-compatible feature or deprecation | Add a novel list without changing how novels are created                                 | `1.3.0`      |
+| Major | Breaking change                            | Rename the required `titlePl` field in `POST /api/novels` without accepting the old name | `2.0.0`      |
 
-**Database:**
+A minor bump resets the patch number to zero. A major bump resets both minor
+and patch to zero. A pre-release like `1.0.0-rc.1` comes before `1.0.0`.
 
-```bash
-psql noveltracker_dev
-SELECT * FROM novels ORDER BY created_at DESC LIMIT 5;
-\q
-```
+**Before `1.0.0`:** SemVer treats `0.x` as initial development with no stability
+guarantee. Starting from the NovelTracker scaffold's `0.1.0`, a good convention
+is `0.1.1` for a bug fix and `0.2.0` for releasing novel creation once it works
+and the tests pass. If you break compatibility while on `0.x`, bump the minor
+version and call out what users need to change in the release notes. Choose
+`1.0.0` when you're ready to support a stable contract.
+
+#### Cut a release from the repository root
+
+For a single NovelTracker release number, use the `version` in the root
+`package.json`. This workflow also updates the root version recorded in
+`package-lock.json`. The server, client, and test workspace versions stay as they
+are; they are not published separately.
+
+1. Merge the changes, run `npm run test:api` and `npm run test:e2e` with the
+   [local setup](README.md#how-to-run-locally), and make sure the working tree
+   is clean. Check the current version and existing release tags:
+
+   ```bash
+   git status --short
+   npm pkg get version
+   git tag --list 'v*'
+   ```
+
+2. Pick **one** of `npm version patch`, `npm version minor`, or
+   `npm version major`. For a release from `0.1.0` to `0.2.0`, run:
+
+   ```bash
+   npm version minor
+   git show --no-patch v0.2.0
+   ```
+
+   By default, npm updates the version files, commits them, and tags that
+   commit. The `v` is a Git tag prefix; the version in `package.json` is `0.2.0`.
+
+3. If the release commit is on `main` and you're ready to publish to `origin`,
+   push the branch and the specific tag:
+
+   ```bash
+   git push origin main
+   git push origin v0.2.0
+   ```
+
+   Don't move a published tag to fix a release. Make the fix and give it a new
+   version.
+
+**If version bumps go through a pull request:** Use
+`npm version minor --no-git-tag-version` instead of the default command in
+step 2. Review and commit `package.json` and `package-lock.json` on your branch.
+After merging, update your local `main` and tag the exact release commit with
+`git tag -a v0.2.0 -m "NovelTracker 0.2.0" <release-commit>`, replacing
+`<release-commit>` with its Git hash, then push the tag.
 
 ### Self-Check Questions
 
-1. **What is JSX?**
-   - Answer: JavaScript XML, syntax that looks like HTML but is actually JavaScript
+1. **What is the difference between git add and git commit?**
+   - Answer: git add stages changes; git commit saves a snapshot
 
-2. **What is the difference between props and state?**
-   - Answer: Props are passed from parent to child (immutable); state is internal to a component (mutable)
+2. **What is a branch and why would you create one?**
+   - Answer: A parallel version of code; to develop features without affecting main
 
-3. **Why do we use useState instead of regular variables?**
-   - Answer: React only re-renders when state changes via setState; regular variables don't trigger re-renders
+3. **What is a merge conflict?**
+   - Answer: When two branches change the same line; git doesn't know which to keep
 
-4. **What does e.preventDefault() do in a form submit handler?**
-   - Answer: Prevents the default browser behavior of reloading the page on form submission
+4. **Why do we use .gitignore?**
+   - Answer: To exclude files that shouldn't be tracked (node_modules, .env, build artifacts)
 
-5. **What is the difference between controlled and uncontrolled components?**
-   - Answer: Controlled = React manages input value via state; Uncontrolled = DOM manages value
+5. **What is the difference between git pull and git fetch?**
+   - Answer: fetch downloads changes; pull downloads and merges them
 
-6. **Why do we use async/await with fetch?**
-   - Answer: fetch returns a Promise; async/await makes asynchronous code look synchronous and easier to read
-
----
-
-## Phase 4: Testing — Automated Quality Assurance
-
----
-
-# WORKFLOW: Let Agents Build the Feature
-
-> **You've completed Phases 0-3!** Now it's time to let AI agents write the code.
-
-**Current stage and next command:** See [STATUS.md](STATUS.md). The steps below explain the testing and implementation stages; don't rerun a completed stage just to follow this walkthrough.
-
-**Prerequisites:**
-
-- ✅ `npm install` completed
-- ✅ PostgreSQL running with `noveltracker_dev` database created
-- ✅ `app/server/.env` configured with DATABASE_URL
-
-#### Step 2.1: Let spec-tester Agent Build Tests
-
-**BEFORE STARTING:** Check `STATUS.md` to confirm you're at the testing stage.
-
-```bash
-# In Kilo chat:
-/spec-test novels/create-novel
-```
-
-**What the agent does:**
-
-1. Reads `spec/features/novels/create-novel.feature`
-2. Reads `spec/features/novels/create-novel.design.md`
-3. Writes Playwright tests (E2E) to `app/tests/e2e/`
-4. Writes Newman tests (API) to `app/tests/api/`
-5. Updates `STATUS.md` to mark testing ✅
-
-**What you do:**
-
-1. **FIRST:** Read Phase 4 (below) to understand what tests are
-2. **THEN:** Run `/spec-test novels/create-novel` and watch the agent
-3. **AFTER:** Run the tests to see them fail (red phase):
-   ```bash
-   npm run test:api
-   npm run test:e2e
-   ```
-4. **Study the generated tests** — compare them to what Phase 4 explains
-5. Ask yourself: "Do I understand why these tests exist?"
-
-**Learning outcome:** You understand TDD (Test-Driven Development) by seeing it in action.
-
-**Estimated time:** 2 days (reading Phase 4 + running agent + studying output)
-
----
-
-#### Step 2.2: Let spec-implementer Agent Build the Feature
-
-**BEFORE STARTING:** Check `STATUS.md` to confirm tests are written and failing.
-
-```bash
-# In Kilo chat:
-/spec-implement novels/create-novel
-```
-
-**What the agent does:**
-
-1. Reads the design doc and failing tests
-2. Writes backend code (`app/server/src/routes/novels.js`)
-3. Writes database migrations (`app/server/migrations/`)
-4. Writes frontend code (`app/client/src/components/NovelForm.jsx`)
-5. Runs tests until they pass (green phase)
-6. Updates `STATUS.md` to mark implementation ✅
-
-**What you do:**
-
-1. **FIRST:** Read Phases 2-3 (below) to understand Express and React
-2. **THEN:** Run `/spec-implement novels/create-novel` and watch
-3. **AFTER:** Review the generated code:
-
-   ```bash
-   # Backend
-   cat app/server/src/routes/novels.js
-
-   # Frontend
-   cat app/client/src/components/NovelForm.jsx
-
-   # Migration
-   cat app/server/migrations/001_create_novels.sql
-   ```
-
-4. **Compare** agent's code to the examples in Phases 2-3
-5. **Ask questions:** "Why did the agent do it this way?"
-6. **Test manually:**
-   ```bash
-   npm run dev:server
-   npm run dev:client
-   # Open browser, create a novel
-   ```
-7. **Verify tests pass:**
-   ```bash
-   npm run test:api
-   npm run test:e2e
-   ```
-
-**Learning outcome:** You understand backend/frontend by studying working code.
-
-**Estimated time:** 3 days (reading Phases 2-3 + running agent + studying code)
-
-**Status after this stage:**
-
-```
-| Domain | Feature      | analysed | critiqued | designed | tested (red) | implemented |
-| novels | create-novel | ✅       | ✅        | ✅       | ✅           | ✅          |
-```
-
----
-
-### Stage 3: Version Control (Learning Track)
-
-**Goal:** Learn Git while committing the agent's work
-
-**Follow Phase 5 (Git) in LEARNING_PLAN.md:**
-
-```bash
-# 1. See what the agents built
-git status
-git diff
-
-# 2. Create a feature branch
-git checkout -b feature/create-novel
-
-# 3. Commit the work
-git add app/server/src/routes/novels.js
-git add app/server/migrations/
-git add app/client/src/components/NovelForm.jsx
-git add app/tests/
-
-git commit -m "feat: implement create-novel feature
-
-- Add POST /api/novels endpoint
-- Add NovelForm React component
-- Add Playwright and Newman tests
-- All tests passing
-
-Generated by spec-tester and spec-implementer agents"
-
-# 4. Merge to main
-git checkout main
-git merge feature/create-novel
-
-# 5. Push to remote (if you have one)
-git push origin main
-```
-
-When the merged changes are ready to release, follow
-[Semantic Versioning](#semantic-versioning-semver) to choose a version and tag
-the release commit.
-
-**Learning outcome:** You understand Git by using it with real code.
-
-**Estimated time:** 1 day
+6. **What does git push do?**
+   - Answer: Uploads your local commits to the remote server
 
 ---
 
@@ -1754,716 +1632,6 @@ http_req_duration..............: avg=120ms  min=50ms  max=2.5s  p(95)=450ms
 - Database connection pool exhausted
 - Out of memory
 - Incorrect test script
-
----
-
-## Phase 5: Version Control with Git
-
----
-
-### Core Concepts
-
-#### What is Version Control?
-
-**Version control** tracks changes to your code over time, like "Track Changes" in Microsoft Word but much more powerful.
-
-**Problems it solves:**
-
-- **Collaboration** — multiple people work on the same codebase
-- **History** — see who changed what and when
-- **Undo** — revert mistakes
-- **Branching** — experiment without affecting the main code
-- **Backup** — your code is safe on a remote server
-
-#### What is Git?
-
-**Git** is a distributed version control system created by Linus Torvalds (Linux creator) in 2005.
-
-**Distributed** means everyone has a full copy of the history, not just the central server.
-
-#### Key Git Concepts
-
-**Repository (repo):**
-A folder tracked by git. Contains all files + their history.
-
-**Commit:**
-A snapshot of your code at a point in time. Like saving a game.
-
-```
-Commit A ← Commit B ← Commit C ← Commit D (current)
-```
-
-Each commit has:
-
-- **Hash** — unique ID (e.g., `a3f5e9c`)
-- **Author** — who made the change
-- **Date** — when it was made
-- **Message** — what changed and why
-- **Parent** — the previous commit
-
-**Branch:**
-A parallel version of your code. The main branch is usually called `main` or `master`.
-
-```
-       feature-branch
-            ↓
-    D ← E ← F
-   ↗
-A ← B ← C (main)
-```
-
-**Working Directory:**
-The files you see and edit on your computer.
-
-**Staging Area (Index):**
-Files you've marked to include in the next commit.
-
-**HEAD:**
-Pointer to your current commit.
-
-#### Basic Git Workflow
-
-```
-1. Edit files
-2. git add <file>     (stage changes)
-3. git commit -m "message"  (save snapshot)
-4. git push           (upload to remote server)
-```
-
-#### Git Commands Explained
-
-**git init**
-Create a new git repository in current folder.
-
-```bash
-git init
-```
-
-**git clone**
-Copy a repository from a remote server to your computer.
-
-```bash
-git clone https://bitbucket.org/yourteam/noveltracker.git
-```
-
-**git status**
-See which files changed, which are staged, which branch you're on.
-
-```bash
-git status
-```
-
-Output:
-
-```
-On branch main
-Changes not staged for commit:
-  modified:   app/server/src/index.js
-
-Untracked files:
-  app/server/src/routes/novels.js
-```
-
-**git add**
-Stage files for the next commit.
-
-```bash
-git add app/server/src/index.js          # Stage one file
-git add app/server/src/                  # Stage a directory
-git add .                                # Stage all changes (use carefully!)
-```
-
-**git commit**
-Save a snapshot with a message.
-
-```bash
-git commit -m "feat: add novel creation endpoint"
-```
-
-**Commit message conventions:**
-
-- `feat:` — new feature
-- `fix:` — bug fix
-- `docs:` — documentation only
-- `refactor:` — code restructure (no behavior change)
-- `test:` — add/modify tests
-- `chore:` — maintenance (dependencies, config)
-
-**git log**
-See commit history.
-
-```bash
-git log                           # Full log
-git log --oneline                 # Condensed
-git log --oneline -10             # Last 10 commits
-git log --graph --all --oneline   # Visual branch history
-```
-
-Output:
-
-```
-a3f5e9c feat: add novel creation endpoint
-2b7d4f1 fix: validate year field
-8c3a1e5 docs: update README with API docs
-```
-
-**git diff**
-See what changed.
-
-```bash
-git diff                    # Unstaged changes
-git diff --staged           # Staged changes
-git diff HEAD~1             # Changes since last commit
-git diff main feature       # Difference between branches
-```
-
-**git branch**
-List, create, or delete branches.
-
-```bash
-git branch                      # List branches
-git branch feature-comments     # Create new branch
-git branch -d feature-comments  # Delete branch (safe)
-git branch -D feature-comments  # Force delete
-```
-
-**git checkout / git switch**
-Switch to a different branch.
-
-```bash
-git checkout feature-comments   # Old syntax
-git switch feature-comments     # New syntax (Git 2.23+)
-
-git checkout -b new-feature     # Create and switch (old)
-git switch -c new-feature       # Create and switch (new)
-```
-
-**git merge**
-Combine two branches.
-
-```bash
-git checkout main
-git merge feature-comments
-```
-
-**Types of merges:**
-
-**Fast-forward** (no divergence):
-
-```
-Before:
-A ← B ← C (main)
-         ↖ D ← E (feature)
-
-After:
-A ← B ← C ← D ← E (main)
-```
-
-**Three-way merge** (diverged):
-
-```
-Before:
-    C (main)
-   ↗
-A ← B
-   ↖ D ← E (feature)
-
-After:
-    C ← M (main) ← merge commit
-   ↗   ↗
-A ← B ← D ← E
-```
-
-**git pull**
-Download changes from remote and merge.
-
-```bash
-git pull origin main
-# Equivalent to:
-# git fetch origin
-# git merge origin/main
-```
-
-**git push**
-Upload your commits to remote server.
-
-```bash
-git push origin main              # Push main branch
-git push origin feature-comments  # Push feature branch
-git push -u origin feature        # Set upstream (first push)
-```
-
-**git remote**
-Manage remote repositories.
-
-```bash
-git remote -v                     # List remotes
-git remote add origin <url>       # Add remote
-git remote remove origin          # Remove remote
-```
-
-#### Merge Conflicts
-
-A **merge conflict** happens when two branches change the same line of code.
-
-**Example conflict:**
-You edit line 10: `const port = 3000;`
-Your colleague edits line 10: `const port = 8080;`
-
-When you merge, git doesn't know which to keep.
-
-**Conflict markers:**
-
-```javascript
-<<<<<<< HEAD (your changes)
-const port = 3000;
-=======
-const port = 8080;
->>>>>>> feature-branch (their changes)
-```
-
-**Resolving:**
-
-1. Edit the file, remove markers, choose what to keep:
-
-   ```javascript
-   const port = 3000;
-   ```
-
-2. Stage the resolved file:
-
-   ```bash
-   git add conflicted-file.js
-   ```
-
-3. Complete the merge:
-   ```bash
-   git commit
-   ```
-
-#### .gitignore
-
-**`.gitignore`** tells git which files to ignore.
-
-**NovelTracker .gitignore:**
-
-```
-# Dependencies
-node_modules/
-
-# Environment variables
-.env
-.env.local
-
-# Build output
-dist/
-build/
-
-# Logs
-*.log
-npm-debug.log*
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# IDE
-.vscode/
-.idea/
-*.swp
-```
-
-**Why ignore these?**
-
-- **node_modules/** — huge, can be regenerated with `npm install`
-- **.env** — contains secrets
-- **dist/** — generated from source code
-- **logs** — temporary, change constantly
-
-#### Pull Requests (PRs)
-
-A **pull request** is a request to merge your branch into another branch.
-
-**GitHub/Bitbucket PR workflow:**
-
-1. Create a feature branch
-2. Make changes, commit, push
-3. Open a PR on GitHub/Bitbucket
-4. Team reviews your code, leaves comments
-5. You address feedback, push more commits
-6. Reviewer approves
-7. Merge the PR
-
-**Benefits:**
-
-- Code review before merging
-- Discussion thread for the feature
-- CI/CD can run tests automatically
-- History of why changes were made
-
-### Hands-On Task: Practice Git Workflow
-
-#### Step 1: Check Your Repository
-
-```bash
-cd /Users/llebioda/Desktop/Private/NovelTracker
-
-# See current status
-git status
-
-# See commit history
-git log --oneline -10
-
-# See branches
-git branch
-```
-
-#### Step 2: Create a Feature Branch
-
-```bash
-# Create and switch to a new branch
-git switch -c feature/add-novel-favorite-icon
-
-# Verify you're on the new branch
-git branch
-# * feature/add-novel-favorite-icon
-#   main
-```
-
-#### Step 3: Make Changes
-
-Add a favorite icon to the novel form:
-
-Edit `app/client/src/components/NovelForm.jsx`:
-
-```jsx
-// Find the "Mark as favourite" checkbox and add an icon
-<label className="checkbox-label">
-  <input type="checkbox" name="isFavourite" checked={formData.isFavourite} onChange={handleChange} />⭐ Mark as
-  favourite
-</label>
-```
-
-#### Step 4: Stage and Commit
-
-```bash
-# See what changed
-git status
-# Output: modified:   app/client/src/components/NovelForm.jsx
-
-# See the actual diff
-git diff app/client/src/components/NovelForm.jsx
-
-# Stage the change
-git add app/client/src/components/NovelForm.jsx
-
-# Check staging area
-git status
-# Output: Changes to be committed: ...
-
-# Commit with a good message
-git commit -m "feat: add star icon to favorite checkbox"
-
-# See your commit
-git log --oneline -1
-```
-
-#### Step 5: Make Another Commit
-
-Add an icon to the submit button:
-
-Edit the same file:
-
-```jsx
-<button type="submit" disabled={loading}>
-  {loading ? "⏳ Creating..." : "➕ Add Novel"}
-</button>
-```
-
-```bash
-git add app/client/src/components/NovelForm.jsx
-git commit -m "feat: add icon to submit button"
-```
-
-#### Step 6: View Your Branch History
-
-```bash
-# See commits on this branch
-git log --oneline main..feature/add-novel-favorite-icon
-# Shows the two commits you just made
-
-# Visual graph
-git log --graph --oneline --all
-```
-
-#### Step 7: Merge Back to Main
-
-```bash
-# Switch to main
-git switch main
-
-# Merge your feature branch
-git merge feature/add-novel-favorite-icon
-
-# Should be a fast-forward merge (no conflicts)
-# Output: Fast-forward
-#          2 files changed, 10 insertions(+), 5 deletions(-)
-
-# Delete the feature branch (cleanup)
-git branch -d feature/add-novel-favorite-icon
-```
-
-#### Step 8: Practice Resolving a Conflict
-
-Create a conflict intentionally:
-
-```bash
-# Create two branches that change the same line
-git switch -c branch-a
-# Edit NovelForm.jsx: change "Add Novel" to "Create Novel"
-git add .
-git commit -m "change button text to Create Novel"
-
-git switch main
-git switch -c branch-b
-# Edit NovelForm.jsx: change "Add Novel" to "Submit Novel"
-git add .
-git commit -m "change button text to Submit Novel"
-
-# Try to merge branch-a into branch-b
-git merge branch-a
-# CONFLICT (content): Merge conflict in app/client/src/components/NovelForm.jsx
-
-# Open the file, you'll see:
-# <<<<<<< HEAD
-#   Submit Novel
-# =======
-#   Create Novel
-# >>>>>>> branch-a
-
-# Edit to resolve:
-# Choose "Create Novel" and remove markers
-
-git add app/client/src/components/NovelForm.jsx
-git commit -m "resolve conflict: use Create Novel"
-
-# Clean up
-git switch main
-git branch -D branch-a branch-b
-```
-
-#### Step 9: Push to Remote (if connected)
-
-```bash
-# Push main branch to Bitbucket/GitHub
-git push origin main
-
-# If you haven't set up a remote yet:
-git remote add origin https://bitbucket.org/yourteam/noveltracker.git
-git push -u origin main
-```
-
-### What to Observe
-
-**After each commit:**
-
-```bash
-git log --oneline -5
-# See your commit appear at the top
-```
-
-**Branch visualization:**
-
-```bash
-git log --graph --all --oneline
-# See branches diverge and merge
-```
-
-**File history:**
-
-```bash
-git log --oneline -- app/client/src/components/NovelForm.jsx
-# See all commits that touched this file
-```
-
-**Who changed what:**
-
-```bash
-git blame app/client/src/components/NovelForm.jsx
-# See who last edited each line
-```
-
-**Undoing changes:**
-
-```bash
-# Undo unstaged changes
-git checkout -- app/client/src/components/NovelForm.jsx
-
-# Undo last commit (keep changes)
-git reset --soft HEAD~1
-
-# Undo last commit (discard changes) DANGEROUS!
-git reset --hard HEAD~1
-```
-
-### Common Git Workflows
-
-**Feature Branch Workflow:**
-
-```bash
-1. git switch -c feature/new-thing
-2. # Make changes
-3. git add .
-4. git commit -m "implement new thing"
-5. git push origin feature/new-thing
-6. # Open PR on GitHub/Bitbucket
-7. # After approval:
-8. git switch main
-9. git pull origin main
-10. git merge feature/new-thing
-11. git push origin main
-```
-
-**Gitflow Workflow:**
-
-```
-main          — production code (always deployable)
-develop       — integration branch
-feature/*     — new features
-bugfix/*      — bug fixes
-release/*     — preparing releases
-hotfix/*      — urgent production fixes
-```
-
-### How Software Versioning Works
-
-Git keeps a history of your work. **Release versioning** gives one snapshot in
-that history a name that users can refer to. For example, three commits that add
-a form, connect it to an API, and add tests can all ship together as `0.2.0`.
-You don't need a new app version after every commit or a guide-only edit.
-
-| Piece           | What it identifies                                 | Example                                            |
-| --------------- | -------------------------------------------------- | -------------------------------------------------- |
-| Git commit      | The exact source snapshot                          | `a3f5e9c`                                          |
-| Release version | The name users see for that release                | `0.2.0` in `package.json`                          |
-| Git tag         | The named marker that points to the release commit | `v0.2.0` points to `a3f5e9c`                       |
-| Build artifact  | What you can actually install or run               | A Docker image labeled `noveltracker-server:0.2.0` |
-
-Start by deciding **what you release**. A web app can have one version for the
-whole product even if the frontend and backend live in separate packages.
-Components that ship independently can have their own versions.
-
-#### From change to release
-
-1. **Choose a version.** Review what's changed since the last release. SemVer
-   communicates compatibility. Other schemes communicate something different:
-   a calendar version like `2026.12` can mean a December 2026 release, while a
-   build number like `42` just tells you the build's place in a sequence.
-2. **Record it.** Update the app's version metadata if it has a version file,
-   and commit that change. Some projects use the Git tag as the source of the
-   version instead. Either way, the version on the delivered build should agree
-   with the one in the release notes.
-3. **Verify and tag it.** Test the version you're releasing and use a Git tag to
-   mark the exact commit. Build from that commit so you know which code produced
-   the package, installer, or Docker image.
-4. **Deliver it.** Publish the package or deploy the app, and write release
-   notes that tell users what changed. If you fix a problem after publishing,
-   release a new version rather than replacing the old one under the same label.
-
-You can do this manually with your project's version file and `git tag`. A
-package tool like npm can handle the version update, commit, and tag. A CI tool
-like Jenkins can then test, build, and publish from the tag if configured to
-do so. Changing a number or pushing a tag by itself doesn't update a running app.
-
-### Semantic Versioning (SemVer)
-
-#### Choose the next version
-
-[SemVer](https://semver.org/) uses `MAJOR.MINOR.PATCH`. Once you have a stable
-public contract (such as the fields your API accepts), choose the highest bump
-needed by any change since the last release:
-
-| Bump  | When to use it                             | NovelTracker example                                                                     | From `1.2.3` |
-| ----- | ------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------ |
-| Patch | Backward-compatible bug fix                | Fix the form rejecting `1000`, an already valid publication year                         | `1.2.4`      |
-| Minor | Backward-compatible feature or deprecation | Add a novel list without changing how novels are created                                 | `1.3.0`      |
-| Major | Breaking change                            | Rename the required `titlePl` field in `POST /api/novels` without accepting the old name | `2.0.0`      |
-
-A minor bump resets the patch number to zero. A major bump resets both minor
-and patch to zero. A pre-release like `1.0.0-rc.1` comes before `1.0.0`.
-
-**Before `1.0.0`:** SemVer treats `0.x` as initial development with no stability
-guarantee. Starting from the NovelTracker scaffold's `0.1.0`, a good convention
-is `0.1.1` for a bug fix and `0.2.0` for releasing novel creation once it works
-and the tests pass. If you break compatibility while on `0.x`, bump the minor
-version and call out what users need to change in the release notes. Choose
-`1.0.0` when you're ready to support a stable contract.
-
-#### Cut a release from the repository root
-
-For a single NovelTracker release number, use the `version` in the root
-`package.json`. This workflow also updates the root version recorded in
-`package-lock.json`. The server, client, and test workspace versions stay as they
-are; they are not published separately.
-
-1. Merge the changes, run `npm run test:api` and `npm run test:e2e` with the
-   [local setup](README.md#how-to-run-locally), and make sure the working tree
-   is clean. Check the current version and existing release tags:
-
-   ```bash
-   git status --short
-   npm pkg get version
-   git tag --list 'v*'
-   ```
-
-2. Pick **one** of `npm version patch`, `npm version minor`, or
-   `npm version major`. For a release from `0.1.0` to `0.2.0`, run:
-
-   ```bash
-   npm version minor
-   git show --no-patch v0.2.0
-   ```
-
-   By default, npm updates the version files, commits them, and tags that
-   commit. The `v` is a Git tag prefix; the version in `package.json` is `0.2.0`.
-
-3. If the release commit is on `main` and you're ready to publish to `origin`,
-   push the branch and the specific tag:
-
-   ```bash
-   git push origin main
-   git push origin v0.2.0
-   ```
-
-   Don't move a published tag to fix a release. Make the fix and give it a new
-   version.
-
-**If version bumps go through a pull request:** Use
-`npm version minor --no-git-tag-version` instead of the default command in
-step 2. Review and commit `package.json` and `package-lock.json` on your branch.
-After merging, update your local `main` and tag the exact release commit with
-`git tag -a v0.2.0 -m "NovelTracker 0.2.0" <release-commit>`, replacing
-`<release-commit>` with its Git hash, then push the tag.
-
-### Self-Check Questions
-
-1. **What is the difference between git add and git commit?**
-   - Answer: git add stages changes; git commit saves a snapshot
-
-2. **What is a branch and why would you create one?**
-   - Answer: A parallel version of code; to develop features without affecting main
-
-3. **What is a merge conflict?**
-   - Answer: When two branches change the same line; git doesn't know which to keep
-
-4. **Why do we use .gitignore?**
-   - Answer: To exclude files that shouldn't be tracked (node_modules, .env, build artifacts)
-
-5. **What is the difference between git pull and git fetch?**
-   - Answer: fetch downloads changes; pull downloads and merges them
-
-6. **What does git push do?**
-   - Answer: Uploads your local commits to the remote server
 
 ---
 
@@ -6294,7 +5462,7 @@ You → "aG6#9kL@3..." (encrypted) → Server
 
 #### SSL/TLS Certificates
 
-**SSL** = Secure Sockets Layer (old name)  
+**SSL** = Secure Sockets Layer (old name)
 **TLS** = Transport Layer Security (new name, but everyone still says "SSL")
 
 **What is a certificate?**
@@ -7217,7 +6385,7 @@ NovelTracker is now:
 
 #### What is Authentication?
 
-**Authentication** = proving who you are  
+**Authentication** = proving who you are
 **Authorization** = proving what you're allowed to do
 
 **Example:**
@@ -11365,7 +10533,7 @@ data:
       - job_name: 'prometheus'
         static_configs:
           - targets: ['localhost:9090']
-      
+
       # Scrape NovelTracker backend
       - job_name: 'noveltracker-server'
         kubernetes_sd_configs:
@@ -11601,7 +10769,7 @@ data:
             annotations:
               summary: "High error rate detected"
               description: "Error rate is {{ $value | humanizePercentage }}"
-          
+
           # Slow responses
           - alert: SlowResponses
             expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 2
@@ -11610,7 +10778,7 @@ data:
               severity: warning
             annotations:
               summary: "95th percentile response time > 2s"
-          
+
           # Pod down
           - alert: PodDown
             expr: up{job="noveltracker-server"} == 0
@@ -17068,3 +16236,7 @@ As you progress, update this checklist:
 - Explain to your team
 
 ## Good luck! 🚀
+
+```
+
+```
